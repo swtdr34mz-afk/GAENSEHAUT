@@ -1,12 +1,9 @@
-"""The choir: every singer keeps his own recorded life (vibrato, unrest), begins and binds like real singers did, and presses when it gets loud"""
+"""The choir: every singer keeps his own recorded life (vibrato, unrest), begins and binds like real singers did, and presses a little when it gets loud. Gentle highs, a calm ground"""
 import pickle,numpy as np,numba as nb
 from scipy.signal import fftconvolve,butter,sosfilt
 from bank import SR,HF,TAB,minphase,curve
 from choir import BY,SOFT,LOUD,smo,slow,shift,hall as _h
-from choir import O as _O
-_Z={(o['p'],o['a']):o['z'] for f in('bank_c.pkl','bankf_c.pkl') for o in pickle.load(open(f,'rb'))}
-for o in _O: o['z']=_Z[o['p'],o['a']]
-for _f in('bankbm_c.pkl','bankbf_c.pkl'):
+for _f in('bankbm.pkl','bankbf.pkl'):
     for o in pickle.load(open(_f,'rb')): o['n']=o['e']-10*np.log10((10**(o['e']/10)).sum());BY[o['s']].append(o)
 MOV=pickle.load(open('moves.pkl','rb'))
 @nb.njit(cache=True,fastmath=True)
@@ -44,6 +41,10 @@ def mouth(s,v,d,k,rng):
 X=np.log2(HF)
 AIR=np.interp(X,np.log2([3400,4600,6000,8500,12000]),[0,2,3,-2,-6])
 AIRP=np.interp(X,np.log2([2900,3700,4600,6000,8500,12000]),[0,-5,-7,-4,-5,-9])
+GENTLE=np.interp(X,np.log2([650,1000,1500,2100,3000,4200,8000]),[0,-2.5,-6,-11,-14,-15,-15]);DEEP=np.interp(X,np.log2([450,700,1000,1500,2400,4000]),[0,-2,-5,-11,-21,-25])
+def smear(rng,ms=9.):
+    """the strokes of the vocal cords of a deep voice, spread over a few thousandths of a second: a ground, no flutter"""
+    N=4096;f=np.fft.rfftfreq(N,1/SR);g=np.interp(np.log2(np.maximum(f,20)),np.linspace(np.log2(20),np.log2(24000),40),rng.random(40))*ms/1000*np.clip((f-220)/500,0,1);return np.fft.irfft(np.exp(-2j*np.pi*np.cumsum(g)*(f[1]-f[0])-2j*np.pi*f*.0005),N)
 def filters(s,k,size,rng,form):
     F=[];wom=s.startswith('f')
     for d in(0,1,2):
@@ -52,18 +53,20 @@ def filters(s,k,size,rng,form):
         for e in L:
             if d==2: e=shift(e,size)+AIRP+3.5*np.exp(-((X-np.log2(1500))/.36)**2)-(2.5 if wom else 6.)*np.exp(-((X-np.log2(2500))/.40)**2)
             else: e=shift(e,size)+AIR*(1. if d else .0)+(form if d else form-7.)*np.exp(-((X-np.log2(2800))/.26)**2)-3.*np.exp(-((X-np.log2(1950))/.22)**2)-3.*np.exp(-((X-np.log2(1150))/.40)**2)-(0 if wom else 1.5)*np.exp(-((X-np.log2(720))/.25)**2)
-            if d==0: e=e-np.interp(X,np.log2([520,800,3000,4200]),[0,4.5,5.5,10])
-            e=e-10*np.log10((10**(e/10)).sum());F.append(minphase(curve(np.maximum(e,-85))))
+            if d==0: e=e+np.interp(X,np.log2([600,850,1500,3200,4200]),[0,4,4,1,-4]) if wom else e-np.interp(X,np.log2([520,800,3000,4200]),[0,4.5,5.5,10])
+            e=e+(DEEP+7.*(HF<118) if k<50 else GENTLE+(DEEP-GENTLE)*np.clip((57-k)/7,0,1));e=e-10*np.log10((10**(e/10)).sum());F.append(minphase(curve(np.maximum(e,-85))))
     return F
 def move(wom,iv,d,rng):
     T=MOV[wom][0];c=[abs(t[0]-iv)*(1 if t[0]*iv>0 else 9)+abs(np.log2(t[3]/max(d,.3)))*.7+1.5*rng.random() for t in T];return T[int(np.argmin(c))]
-def person(s,notes,T,open_,dyn,seed,size=0.,late=.024,cents=10.,form=1.,bloom=4.,vib=.68,binding=1.,press=0.):
+def person(s,notes,T,open_,dyn,seed,size=0.,late=.024,cents=10.,form=1.,bloom=4.,vib=.68,binding=1.,press=0.,ground=False):
     rng=np.random.default_rng(seed);n=int(T*SR);t=np.arange(n)/SR;y=np.zeros(n);wom=int(s.startswith('f'))
     me=rng.normal()*late;own=rng.normal()*cents/100;N=[]
     for a,b,k,bd in notes: N.append(dict(a=max(.02,a+me+abs(rng.normal())*late*(.5 if bd else 1.)),b=b,k=k,bd=bd))
     for i,q in enumerate(N): q['b']=N[i+1]['a'] if i+1<len(N) and N[i+1]['bd'] else q['b']+rng.normal()*.05+.02
-    wander=.05*slow(rng,n,.9,1.);i=0
-    CALM=[o for o in BY[s] if o['tech']!='belt' and len(o['z'])>.75*SR and o['clear']>.93];HARD=[o for o in BY[s] if len(o['z'])>.5*SR and (o['tech']=='belt' or o['tech'] in LOUD)]
+    wander=(.022 if np.mean([q[2] for q in notes])<49.5 else .045)*slow(rng,n,.9,1.);i=0
+    low=np.mean([q[2] for q in notes])<49.5;cents_=cents*(.4 if low else 1);vib=vib*(.35 if low else 1);own=rng.normal()*cents_/100
+    if ground: own=0.;vib=.08;wander=wander*.15
+    CALM=[o for o in BY[s] if o['tech']!='belt' and len(o['z'])>.75*SR and o['clear']>.93];HARD=[o for o in CALM if o['tech'] in LOUD and o['vib']>.12] or CALM
     will=press*(.72+.28*rng.random());grit=(rng.random()**1.3);pf=lambda tt:will*smo((dyn(tt)-.60)/.32)
     while i<len(N):
         j=i+1
@@ -72,11 +75,11 @@ def person(s,notes,T,open_,dyn,seed,size=0.,late=.024,cents=10.,form=1.,bloom=4.
         B=MOV[wom][1][rng.integers(len(MOV[wom][1]))];fr=(tt-a)/.01;ed=np.clip(1-(fr-45)/30,0,1);K+=np.interp(fr,np.arange(90),B[0],left=B[0][0])*.8*ed
         on=np.interp(fr*1.25,np.arange(90),B[1],left=-60);on=on*np.clip(1-(fr-60)/30,0,1);A+=np.where(fr<0,-60,on)
         for m,q in enumerate(G):
-            d=q['b']-q['a'];u=np.clip((tt-q['a'])/max(d,.4),0,1);bl=bloom*(1. if not q['bd'] else .30)*min(1.3,.5+d/2);A-=bl*np.exp(-np.clip(tt-q['a'],0,99)/(.30+.25*rng.random()))*(tt>=q['a'])*(1 if not q['bd'] else np.clip((tt-q['a'])/.1,0,1))
+            d=q['b']-q['a'];u=np.clip((tt-q['a'])/max(d,.4),0,1);bl=bloom*(.5 if low else 1.)*(1. if not q['bd'] else .30)*min(1.3,.5+d/2);A-=bl*np.exp(-np.clip(tt-q['a'],0,99)/(.30+.25*rng.random()))*(tt>=q['a'])*(1 if not q['bd'] else np.clip((tt-q['a'])/.1,0,1))
             if m:
                 iv=q['k']-G[m-1]['k'];M=move(wom,iv,d,rng);f=(tt-q['a'])/.01+35;w=smo((f-14)/9)*(1-smo((f-56)/14));h=np.where(f<35,0.,1.);C=np.interp(f,np.arange(90),M[1],left=0,right=1);sm=smo((f-24)/22);K+=iv*(w*C*binding+(1-w*binding)*np.where((f>14)&(f<70),sm,h));A+=np.interp(f,np.arange(90),M[2],left=0,right=0)*w*.9
-        K-=.3*smo((tt-b)/.3);K+=own+wander[i0:i1];A+=slow(rng,len(tt),.45,.8);amp=10**(A/20)*(1-smo((tt-b+.04)/(.20+.12*rng.random())))
-        PR=pf(tt);JIT=PR*(.065*slow(rng,len(tt),.030,1.)+.05*slow(rng,len(tt),.011,1.))*(.4+.8*grit)
+        K-=.3*smo((tt-b)/.3);K+=own+wander[i0:i1];A+=slow(rng,len(tt),.45,.05 if ground else .3 if low else .7);amp=10**(A/20)*(1-smo((tt-b+.04)/(.20+.12*rng.random())))
+        PR=pf(tt);JIT=np.zeros(len(tt))
         out=np.zeros(len(tt));cur=None;was=None;edges=[]
         for m,q in enumerate(G):
             pn=float(pf(np.array([q['a']+.3]))[0]);hard=pn>.30
@@ -93,9 +96,7 @@ def person(s,notes,T,open_,dyn,seed,size=0.,late=.024,cents=10.,form=1.,bloom=4.
             out[s0:s1]+=z*g
         F=filters(s,np.mean([q['k'] for q in G]),size,rng,form);op=np.clip(open_(tt)+.07*rng.normal()+.05*slow(rng,len(tt),1.,1.)+.22*PR,0,1)*5;dy=np.clip(dyn(tt)+.05*slow(rng,len(tt),.8,1.),0,1);dy_=dy*np.clip(1+np.clip(A,-12,0)/14,0,1)
         z=np.zeros(len(tt));x=out*amp
-        if PR.max()>.05:
-            fz=440*2**((K-69)/12)/rng.choice((2,3));ph=2*np.pi*np.cumsum(fz*(1+.03*slow(rng,len(tt),.05,1.)))/SR;rub=np.clip(.45+.40*slow(rng,len(tt),.28,1.),0,1.2)*PR*grit;hi=x-sosfilt(butter(1,650,fs=SR,output='sos'),x)
-            x=x+hi*(-.38*rub*(.5+.5*np.cos(ph+.8*slow(rng,len(tt),.02,1.))))
+        if low: x=fftconvolve(x,smear(rng))[:len(x)]
         for e in range(3):
             q9=dy_**1.8;wd=(1-q9,q9*(1-PR),q9*PR)[e]
             for m in range(6):
@@ -116,6 +117,24 @@ def hall(t60,seed,pre=.018,rise=.05,com=.12):
         q=.008+.07*r.random()**1.1;s=r.choice((-1,1));a=(.011/(q+.004))**.7;p=r.random()
         for c in range(2): e[int((q+.0009*r.random())*SR),c]+=s*a*(p if c else 1-p)**.5
     e=sosfilt(butter(1,6500,fs=SR,output='sos'),e,axis=0);return o/np.sqrt((o**2).sum()/2)+.55*e/np.sqrt((e**2).sum()/2)
+TT=np.array([[.0113,.0197,.0271,.0389,.0467,.0613,.0797,.1013,.131],[.0131,.0179,.0307,.0359,.0521,.0587,.0839,.0967,.139]]);TG=np.array([.75,-.62,.6,.5,-.48,.42,-.36,.3,.26])
+class Gallery:
+    def __init__(s,T,places=9,seed=3):
+        s.n=int(T*SR);s.dry=np.zeros((s.n,2));s.early=np.zeros((s.n,2));r=np.random.default_rng(seed);s.pl=np.linspace(-1,1,places);s.send=[np.zeros((s.n,2)) for _ in s.pl];s.ir=[]
+        for p in s.pl:
+            h=np.zeros((int(.24*SR),2,2))
+            for c in(0,1):
+                for q in range(9): h[int(TT[c][q]*(1+.12*np.clip(r.normal(),-2,2))*SR),(1-c if q&1 else c),c]+=TG[q]*(.85+.3*r.random())
+            s.ir.append(h)
+    def put(s,y,pan,far,gain=1.):
+        y=y[:s.n]*gain;pan=.8*pan;l,r=np.cos((pan+1)*np.pi/4),np.sin((pan+1)*np.pi/4);dl=int((.001+.012*far)*SR);i=int(np.argmin(abs(s.pl-pan)));it=int(abs(pan)*.00015*SR)
+        for c,g in((0,l),(1,r)): k=dl+(it if (pan>0)==(c==0) else 0);s.dry[k:,c]+=y[:s.n-k]*g*1.2;s.send[i][k:,c]+=y[:s.n-k]*g*1.2
+    def first(s):
+        lp=butter(1,5400,fs=SR,output='sos');lo=butter(1,150,fs=SR,output='sos')
+        for x,h in zip(s.send,s.ir):
+            for a in(0,1):
+                for c in(0,1): s.early[:,c]+=fftconvolve(x[:,a],h[:,a,c])[:s.n]
+        e=sosfilt(lp,s.early,axis=0);return e-.75*sosfilt(lo,e,axis=0)
 class Stage:
     def __init__(s,T,t60=2.6): s.n=int(T*SR);s.dry=np.zeros((s.n,2));s.send=[np.zeros(s.n) for _ in range(4)];s.H=[hall(t60,21+i) for i in range(4)]
     def put(s,y,pan,far,gain=1.):

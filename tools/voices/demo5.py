@@ -1,4 +1,4 @@
-from choir4 import *;import soundfile as sf,sys,time
+from choir5 import *;import soundfile as sf,sys,time
 from multiprocessing import Pool
 B=60/70.;BAR=4*B;T0=17.5;END=T0+9*BAR;T=END+4.5
 # part 1: single tones, then bound ones
@@ -28,9 +28,9 @@ ROOT=W([38,38,41,40,38,43,45,38]);LOWA=W([45,46,45,43,45,46,45,45]);MID=W([50,50
 OKT=W([38-0,31+0,33,26+12],4);OKT=W([38,43-0,33,38],4)
 WMEL=[(a,b,k+12) for a,b,k in MEL if a>=T0+4*BAR-.01];ALT=W([65,67,69-0,65],4);ALT2=W([62,62,64,69],4)
 rise=lambda t:np.interp((np.atleast_1d(t)-T0)/BAR,[0,1.5,3.5,4.5,6,7,8,9.2],[.06,.14,.34,.48,.74,1.,.92,.55])
-opn=lambda t:np.clip(.04+.68*rise(t)**.8,0,1)
-dyn=lambda t:np.clip(.38+.58*rise(t),0,1)
-opw=lambda t:np.clip(.15+.52*rise(t),0,1);dyw=lambda t:np.clip(.10+.72*rise(t),0,1)
+opn=lambda t:np.clip(.06+.58*rise(t)**.8,0,1)
+dyn=lambda t:np.clip(.38+.46*rise(t),0,1)
+opw=lambda t:np.clip(.15+.42*rise(t),0,1);dyw=lambda t:np.clip(.10+.72*rise(t),0,1)
 low=['male8','male4','male10','male1','male5','male6'];ten=['male11','male2','male7','male3','male6','male1'];wom=['female%d'%i for i in range(1,10)]
 J=[]                                                      # singer, notes, open, dyn, size, pan, far, gain, late
 def group(names,notes,o,d,size,width,far,gain,seed,centre=0.,src=None,start=None,vib=(26,5.4),own=True):
@@ -58,10 +58,20 @@ if 1:
     group(ten,bound(TOP,[]),opn,dyn,0.,.9,.55,.50,17)
     group(wom,bound(WMEL,[]),opw,dyw,-.03,.7,.62,.40,19,start=[4,4,4,4,5,5,5,6,6],vib=(24,5.7))
     group(wom[::-1][:7],bound(ALT,[]),opw,dyw,-.04,.95,.68,.36,21,vib=(22,5.6));group(wom[2:9],bound(ALT2,[]),opw,dyw,-.04,.95,.7,.34,23,vib=(22,5.6))
-def job(i): j=J[i];return i,person(j[0],j[1],T,j[2],j[3],j[4],size=j[5]*.55,form=(-9. if j[0][0]=='f' else -7.),cents=13.,press=1.).astype(np.float32)
+# one man of every low line carries the ground below 150 Hz, the others sing above it: many of them down there would beat against each other
+from scipy.signal import sosfiltfilt
+LINES={};
+for i,j in enumerate(J):
+    m=np.mean([q[2] for q in j[1]])
+    if m<49.5: LINES.setdefault('one' if j[1][0][0]<10 else 'okt' if m<37.6 and j[0]=='male8' and j[5]<-.06 and j[1][0][0]>T0+3*BAR else round(j[1][-1][2]),[]).append(i)
+GROUND={v[0]:len(v) for k,v in LINES.items() if k!='okt'}
+LOWS={i for v in LINES.values() for i in v};XO=butter(4,150,'high',fs=SR,output='sos')
+def share(i,y):
+    if i not in LOWS: return y
+    hi=sosfiltfilt(XO,y);return hi+(y-hi)*np.sqrt(GROUND[i])*1.55 if i in GROUND else hi
+def job(i): j=J[i];return i,person(j[0],j[1],T,j[2],j[3],j[4],size=j[5]*.55,form=(-9. if j[0][0]=='f' else -7.),cents=13.,press=.5,ground=i in GROUND).astype(np.float32)
 if __name__=='__main__':
-    t0=time.time();S=Stage(T,3.3);G={}
+    t0=time.time();S=Gallery(T);G={}
     with Pool(2) as P:
-        for i,y in P.imap_unordered(job,range(len(J))): S.put(y.astype(float),J[i][6],J[i][7],J[i][8])
-    print(len(J),'singers',round(time.time()-t0),'s')
-    d,w=S.mix(lambda t:np.where(t<T0-1,.85,.62+.55*rise(t)));k=np.sqrt((d**2).mean()/(w**2).mean());np.savez('/tmp/mix4.npz',d=d.astype(np.float32),w=(w*k).astype(np.float32))
+        for i,y in P.imap_unordered(job,range(len(J))): S.put(share(i,y.astype(float)),0. if i in GROUND else J[i][6],J[i][7],J[i][8])
+    print({k:len(v) for k,v in LINES.items()},len(J),'singers',round(time.time()-t0),'s');np.savez('/tmp/dry5.npz',d=S.dry.astype(np.float32),e=S.first().astype(np.float32))
