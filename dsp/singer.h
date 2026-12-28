@@ -30,7 +30,7 @@ struct Person
         if (mode == WAITS || mode == BREATHES) { to = key; return; } if (mode != SINGS) { begin(key, in, h); return; }
         to = next = key; moveIn = std::max(0.f, in + (.35f * me + std::abs(r.gauss()) * .010f) * h.late * h.life);
     }
-    void end(float in) { if (mode == WAITS && wait > .03f) { mode = GONE; return; } if (mode == BREATHES) { mode = GONE; return; } if (mode == SINGS || mode == WAITS) { if (mode == WAITS) start(); mode = ENDS; since = -std::max(0.f, in + .02f + r.gauss() * .03f); fall = .20f + .12f * r.uni(); } }
+    void end(float in) { if (mode == WAITS && wait > .03f) { mode = GONE; return; } if (mode == BREATHES) { mode = GONE; return; } if (mode == SINGS || mode == WAITS) { if (mode == WAITS) { start(); if (again) return; /* a short tone ends by itself */ } mode = ENDS; since = -std::max(0.f, in + .02f + r.gauss() * .03f); fall = .20f + .12f * r.uni(); } }
     void brief(float key, float in, float len, float st, const Habit &h)
     {
         if (mode == SINGS || mode == ENDS || mode == BRIEF) tail = amp;

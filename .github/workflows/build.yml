@@ -82,6 +82,7 @@ jobs:
           cmake --build build-tools --target ga_test
           mkdir -p shots demos
           xvfb-run -a $(find build-tools -name ga_test -type f | head -1) shots
+          xvfb-run -a $(find build-tools -name ga_test -type f | head -1) torture 120 ${{ github.run_number }}
       - uses: actions/upload-artifact@v4
         with:
           name: GAENSEHAUT-panel
