@@ -1,0 +1,8 @@
+*.f32
+*.mp3
+*.o
+*.so
+/build*/
+/out/
+__pycache__/
+*.pkl
