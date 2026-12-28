@@ -1,3 +1,5 @@
 *.png
+*.npz
+*.mp4
 words.json
 __pycache__/

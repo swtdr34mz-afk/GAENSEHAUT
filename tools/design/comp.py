@@ -1,4 +1,4 @@
-"""puts the panel together: the choir, the fog, the board, the light in rays, windows, words and displays. comp.py OUT.png"""
+"""puts the panel together: the choir, the fog, the board, the light in rays, windows, words and displays. comp.py OUT.png [0|1]"""
 import cv2,numpy as np,math,json,sys
 from PIL import Image,ImageDraw,ImageFont
 from place import *
@@ -13,7 +13,9 @@ def fbm(w,h,s,o=6,stretch=1.):
 pic=cv2.imread('../../res/design/choir.png').astype(f32)/255;sh=int(round(W/pic.shape[1]*pic.shape[0]*K));pic=cv2.resize(pic,(W*K,sh),interpolation=cv2.INTER_CUBIC);b=cv2.GaussianBlur(pic,(0,0),1.6);pic=np.clip(pic+.45*(pic-b),0,1)
 pic=pic+(r.normal(size=pic.shape[:2])[...,None]*.008).astype(f32)
 can=np.zeros((H*K,W*K,3),f32);can[:min(sh,H*K)]=pic[:H*K];yy,xx=np.mgrid[0:H*K,0:W*K].astype(f32)/K;lum=can@np.array([.11,.59,.30],f32)
-bd=cv2.imread('board.png',cv2.IMREAD_UNCHANGED).astype(f32)/65535;al=np.zeros((H*K,W*K),f32);al[Y0*K:]=bd[...,3];B=np.zeros_like(can);B[Y0*K:]=np.where(bd[...,3:]>0,bd[...,:3]/np.maximum(bd[...,3:],1e-4),0)
+bd=cv2.imread('board.png',cv2.IMREAD_UNCHANGED).astype(f32)/65535;V=sys.argv[2] if len(sys.argv)>2 else ''
+if V: q_=cv2.imread('r%s.png'%V,-1).astype(f32)/65535;bd[72:72+q_.shape[0],1268:1268+q_.shape[1]]=q_   # rose dark (0) or fully lit (1), for light.py
+al=np.zeros((H*K,W*K),f32);al[Y0*K:]=bd[...,3];B=np.zeros_like(can);B[Y0*K:]=np.where(bd[...,3:]>0,bd[...,:3]/np.maximum(bd[...,3:],1e-4),0)
 # scene
 sun=np.exp(-(((xx-750)/520)**2+((yy-40)/420)**2));dark=np.clip((yy-430)/190,0,1)
 can*=(1-.42*dark)[...,None]*np.array([.97,1.,1.02],f32);can+=(sun*.05)[...,None]*np.array([.35,.75,1.],f32)
@@ -40,7 +42,7 @@ for x,(n,v) in zip(KX,KNOBS):
             t=math.radians(135+270*i/30);r0,r1=KR+7,KR+(15 if i%5==0 else 12);d.line([((x+q*math.cos(t))*Z,(KY+q*math.sin(t))*Z) for q in(r0,r1)],fill=255,width=int(1.9*Z))
 light(cv2.resize(np.array(im),(W*K,H*K),interpolation=cv2.INTER_AREA).astype(f32)/255,A,.80,((1.5,.42),(4,.26),(11,.16)))
 # light out of the rose
-g=np.zeros((H*K,W*K),f32);x0,y0=(ROSE[0]-RG)*K,(ROSE[1]-RG)*K;N=2*RG*K;L=cv2.resize(cv2.imread('g_lit.png',cv2.IMREAD_UNCHANGED).astype(f32)/65535,(N,N),interpolation=cv2.INTER_AREA);C_=cv2.resize(cv2.imread('g_col.png').astype(f32)/255,(N,N),interpolation=cv2.INTER_AREA)
+g=np.zeros((H*K,W*K),f32);x0,y0=(ROSE[0]-RG)*K,(ROSE[1]-RG)*K;N=2*RG*K;L=cv2.resize(cv2.imread('g_l%s.png'%V if V else 'g_lit.png',cv2.IMREAD_UNCHANGED).astype(f32)/65535,(N,N),interpolation=cv2.INTER_AREA);C_=cv2.resize(cv2.imread('g_col.png').astype(f32)/255,(N,N),interpolation=cv2.INTER_AREA)
 G=np.zeros_like(can);G[y0:y0+N,x0:x0+N]=C_*L[...,None]
 for s_,q in((2,.30),(7,.30),(20,.34),(52,.40)): glow+=cv2.GaussianBlur(G,(0,0),s_*K)*q
 # words that are on
@@ -68,4 +70,5 @@ d.text((240*Z,(HY+6.2)*Z),'?',font=F('yeseva-one',17),fill=255,anchor='ms');cx,c
 d.rounded_rectangle([(cx-6)*Z,(cy-4.6)*Z,(cx+3.6)*Z,(cy+5)*Z],2.4*Z,fill=255);d.arc([(cx+1.2)*Z,(cy-3.4)*Z,(cx+8)*Z,(cy+2.8)*Z],-90,90,fill=255,width=int(1.6*Z))
 q=cv2.resize(np.array(im),(W*K,H*K),interpolation=cv2.INTER_AREA).astype(f32)/255;can=can*(1-q[...,None])+np.array([.40,.68,.95],f32)*.86*q[...,None]
 can=can+glow;ed=np.clip(np.minimum.reduce([xx,W-xx,(H-yy)*1.2])/70,0,1);can*=(.62+.38*ed**.7)[...,None]
-can=np.where(can>.86,.86+.14*np.tanh((can-.86)/.14),can);cv2.imwrite(OUT,(np.clip(can,0,1)*255+r.random(can.shape)*.8).astype(np.uint8));cv2.imwrite(OUT.replace('.png','_1x.png'),cv2.resize((np.clip(can,0,1)*255).astype(np.uint8),(W,H),interpolation=cv2.INTER_AREA))
+can=np.where(can>.86,.86+.14*np.tanh((can-.86)/.14),can);if V: np.savez(OUT.replace('.png','.npz'),p=cv2.resize(np.clip(can,0,1),(W,H),interpolation=cv2.INTER_AREA),a=cv2.resize(al,(W,H),interpolation=cv2.INTER_AREA))
+cv2.imwrite(OUT,(np.clip(can,0,1)*255+r.random(can.shape)*.8).astype(np.uint8));cv2.imwrite(OUT.replace('.png','_1x.png'),cv2.resize((np.clip(can,0,1)*255).astype(np.uint8),(W,H),interpolation=cv2.INTER_AREA))
