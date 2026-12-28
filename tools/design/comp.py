@@ -1,4 +1,4 @@
-"""puts the panel together: the choir, the fog, the board, the light in rays, windows, words and displays. comp.py OUT.png [0|1]"""
+"""puts the panel together: the choir, the fog, the board, the light in rays, windows, words and displays. comp.py OUT.png [rose 0|1] [picture] [light 0..2]"""
 import cv2,numpy as np,math,json,sys
 from PIL import Image,ImageDraw,ImageFont
 from place import *
@@ -10,7 +10,7 @@ def fbm(w,h,s,o=6,stretch=1.):
     for i in range(o):
         q=max(2,int(w/s*2**i));p=max(2,int(h/s*2**i*stretch));a+=cv2.resize(r.random((p+1,q+1)).astype(f32),(w,h),interpolation=cv2.INTER_CUBIC)*.55**i;t+=.55**i
     return a/t
-pic=cv2.imread('../../res/design/choir.png').astype(f32)/255;sh=int(round(W/pic.shape[1]*pic.shape[0]*K));pic=cv2.resize(pic,(W*K,sh),interpolation=cv2.INTER_CUBIC);b=cv2.GaussianBlur(pic,(0,0),1.6);pic=np.clip(pic+.45*(pic-b),0,1)
+pic=cv2.imread(sys.argv[3] if len(sys.argv)>3 else '../../res/design/choir2.png').astype(f32)/255;sh=int(round(W/pic.shape[1]*pic.shape[0]*K));pic=cv2.resize(pic,(W*K,sh),interpolation=cv2.INTER_CUBIC);b=cv2.GaussianBlur(pic,(0,0),1.6);pic=np.clip(pic+.45*(pic-b),0,1)
 pic=pic+(r.normal(size=pic.shape[:2])[...,None]*.008).astype(f32)
 can=np.zeros((H*K,W*K,3),f32);can[:min(sh,H*K)]=pic[:H*K];yy,xx=np.mgrid[0:H*K,0:W*K].astype(f32)/K;lum=can@np.array([.11,.59,.30],f32)
 bd=cv2.imread('board.png',cv2.IMREAD_UNCHANGED).astype(f32)/65535;V=sys.argv[2] if len(sys.argv)>2 else ''
@@ -18,7 +18,7 @@ if V: q_=cv2.imread('r%s.png'%V,-1).astype(f32)/65535;bd[72:72+q_.shape[0],1268:
 al=np.zeros((H*K,W*K),f32);al[Y0*K:]=bd[...,3];B=np.zeros_like(can);B[Y0*K:]=np.where(bd[...,3:]>0,bd[...,:3]/np.maximum(bd[...,3:],1e-4),0)
 # scene
 sun=np.exp(-(((xx-750)/520)**2+((yy-40)/420)**2));dark=np.clip((yy-430)/190,0,1)
-can*=(1-.42*dark)[...,None]*np.array([.97,1.,1.02],f32);can+=(sun*.05)[...,None]*np.array([.35,.75,1.],f32)
+can*=(1-.42*dark)[...,None]*np.array([.97,1.,1.02],f32);can+=(sun*(.025*float(sys.argv[4]) if len(sys.argv)>4 else .05))[...,None]*np.array([.35,.75,1.],f32)
 fog=fbm(W*K,H*K,900,6,1.0);fog=np.clip((fog-.36)/.34,0,1);band=np.exp(-((yy-(604-34*np.exp(-((xx-750)/190)**2)))/46)**2);fa=np.clip(fog*band*.95,0,.86)
 col=np.array([.42,.66,.90],f32)*.62
 can=can*(1-fa[...,None])+col*fa[...,None]*(.75+.5*fog[...,None])

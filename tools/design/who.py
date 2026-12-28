@@ -1,6 +1,6 @@
 """cuts the singers out of the picture (each his own mask), so that every one can have his own light"""
 import cv2,numpy as np
-W,H=1500,844;pic=cv2.resize(cv2.imread('../../res/design/choir.png'),(W,H),interpolation=cv2.INTER_AREA)
+W,H=1500,844;pic=cv2.resize(cv2.imread('../../res/design/choir2.png'),(W,H),interpolation=cv2.INTER_AREA)
 E=lambda x,y,a,b:cv2.ellipse2Poly((x,y),(a,b),0,0,360,8)
 # back to front: name, list of shapes
 S=[('m5',[E(1200,335,34,38),[(1150,385),(1180,368),(1225,368),(1262,392),(1262,430),(1150,410)]]),('m2',[E(576,352,34,38),[(528,410),(555,388),(600,388),(618,400),(600,440),(545,446)]]),('m3',[E(936,350,30,38),[(902,398),(920,382),(955,382),(975,396),(970,430),(925,425)]]),
