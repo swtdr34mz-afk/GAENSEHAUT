@@ -3,16 +3,16 @@ from organ import score,render,bands,steady,C
 SR=48000
 def nave(x,g=1.,dk=1.,wk=1.,glue=1):
     n=(len(x)//32)*32;x[:n].astype('f4').tofile('/tmp/n_in.f32');r=subprocess.run(['./nave','/tmp/n_in.f32','/tmp/n_out.f32',str(g),str(dk),str(wk),str(glue)],capture_output=True,text=True).stdout.strip();return np.fromfile('/tmp/n_out.f32','f4').reshape(-1,2).astype(float),r
-def carpet(x,depth=.42):
+def carpet(x,depth=.42,quick=.28):
     """the bass lies under the choir like a carpet: always the same share, whatever the key"""
     from scipy.signal import butter,sosfiltfilt
     lo=sosfiltfilt(butter(3,150,fs=SR,output='sos'),x,axis=0);hi=x-lo;w=lambda n:np.hanning(n)/np.hanning(n).sum()
     from scipy.signal import fftconvolve
     env=lambda y,t:np.sqrt(np.maximum(fftconvolve((y**2).mean(1),w(int(t*SR)),'same'),1e-14))
-    el=env(lo,.28);eh=env(hi,1.1);g=np.clip(20*np.log10(depth*eh/el),-14,12)*.9;g=np.where(eh<eh.max()*.004,np.minimum(g,0),g);g=fftconvolve(g,w(int(.16*SR)),'same');m=lo.mean(1,keepdims=True);return hi+(.85*m+.15*lo)*10**(g[:,None]/20)
-def choirnave(d,e,g=1.):
+    el=env(lo,quick);eh=env(hi,1.1);g=np.clip(20*np.log10(depth*eh/el),-14,12)*.9;g=np.where(eh<eh.max()*.004,np.minimum(g,0),g);g=fftconvolve(g,w(int(.16*SR)),'same');m=lo.mean(1,keepdims=True);return hi+(.85*m+.15*lo)*10**(g[:,None]/20)
+def choirnave(d,e,g=1.,wet=1.):
     """straight and first walls: each singer his own; the late sound: the organ's church"""
-    w,i=nave(d,g,0.,1.,0);n=min(len(w),len(d));return .46*g*(d[:n]+.55*e[:n])+w[:n],i
+    w,i=nave(d,g,0.,wet,0);n=min(len(w),len(d));return .46*g*(d[:n]+.55*e[:n])+w[:n],i
 if __name__=='__main__':
     B=60/70.;BAR=4*B;T0=17.5;END=T0+9*BAR
     Q=np.load('/tmp/dry5.npz');pad=np.zeros((int(3*SR),2));dry=np.r_[Q['d'].astype(float),pad];ear=np.r_[Q['e'].astype(float),pad]

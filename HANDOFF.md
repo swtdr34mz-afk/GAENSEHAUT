@@ -1,7 +1,7 @@
 # HANDOFF - GÄNSEHAUT (epic choir, real singers)
 
 **State 28.12.2026:** example 1 was "has something, but too synthetic". Example 2 (singers rebuilt): "sounds cool", but the end too artificial, like an oboe; wants throats that press the tone out. Example 3 (pressed voices for the loud end): it hissed. Example 4: metallic whisper on the right when loud, high mids hurt, deep voices flutter wet, too much. Example 5 (gentle, in the church of HEILANDZACK, second half together with its organ): "sounds good now", only the balance was off: organ too loud at first, choir too loud at the end. Example 6 (same sound, choir sits on the organ all the time) is with the owner. No plugin code, no workflows. Nothing is built before the sound is accepted.
-**Next:** verdict on example 6. If yes: workflows for build and auto-merge on `main` first, then engine in C++, then the panel. First release must be 1.0.
+**Next:** verdict on example 6 (balance with the organ) and example 7 (short tones). If yes: workflows for build and auto-merge on `main` first, then engine in C++, then the panel. First release must be 1.0.
 
 **Wishes of the owner**
 - Something special in it: an accompaniment by itself, like the left hand of WINDBEUTEL, and something epic.
@@ -21,4 +21,4 @@
 - Church: `nave.cpp` runs the late sound of HEILANDZACK's BREATH (its `dsp` copied to `hzdsp`, delays moving a little faster: `.50f + .093f * i`), straight and first walls come from `Gallery`: nine places, each with its own first reflections. One pair of fixed reflections for all made standing lines on one side only (1754 Hz on the right).
 - Balance: a swell of 13 dB against an organ of steady strength was far too much. The choir now lies 0 dB (start) to 3 dB (end) above BREATH, felt loudness (`church.py`, `want`). So AUFSTIEG must grow by voices, mouths and register, hardly by loudness: about 3 dB from the first man to the full choir.
 - `make.sh` (tested, about 20 minutes) builds all banks from `VocalSet11.zip` (it lies on the owner's computer, folder GAENSEHAUT on the desktop).
-- RITUAL needs short tones from men and women: not in the banks yet. Source to try: the takes `fast_forte` and `fast_piano` of VocalSet.
+- Short tones for RITUAL (`short.py`): beginning, pitch and let-go come from about 410 really short tones of VocalSet (`quick.py`, `shorts.py`; mostly male5, male6, male9, female5, female9), the sound from the same banks as the long tones. Aim for the men in the church: 90-165 ms to rise, 10 dB down after about 400 ms. Late sound of the church at .76 for them. Example 7 (single short tones, bound ones, RITUAL in 3-3-2 with long women above) is with the owner, no verdict yet.

@@ -10,6 +10,7 @@ for i in z.infolist():
     if p[0]!='FULL' or len(p)<5 or p[2]=='excerpts' or not re.search(r'_[aoue]\.wav$',i.filename): continue
     m=p[1].startswith('male')
     if p[3]=='belt': z.extract(i,'rawb/'+('m' if m else 'f'))
+    elif p[3] in ('fast_forte','fast_piano') and i.filename[-6:]!='_e.wav': z.extract(i,'rawq')
     elif p[3] in CALM and not i.filename.endswith('_e.wav'): z.extract(i,'raw' if m else 'rawf')
 P
 W="s#lo=60,hi=620,n=3072#lo=140,hi=1150,n=2048#;s#2200,fs#3000,fs#"
@@ -22,3 +23,5 @@ part rawf notesf bankf 1 .9
 part rawb/m notesbm bankbm 0 .78
 part rawb/f notesbf bankbf 1 .78
 python3 moves.py
+python3 quick.py   # short tones for RITUAL: find them in the quickly sung takes ...
+python3 shorts.py  # ... and learn how they begin and end
