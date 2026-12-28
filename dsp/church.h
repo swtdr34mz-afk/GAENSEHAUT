@@ -34,7 +34,7 @@ struct Gallery
     void prepare() { for (auto &x : dry) x.assign(LEN, 0.f); for (auto &p : send) for (auto &x : p) x.assign(LEN, 0.f); at = 0; Rng r(3); for (int p = 0; p < PLACES; ++p) { quietFor[p] = LEN; for (int c = 0; c < 2; ++c) for (int q = 0; q < 9; ++q) { tap[p][c][q] = (int)(TAPT[c][q] * (1 + .12f * std::clamp(r.gauss(), -2.f, 2.f)) * FS); tg[p][c][q] = TAPG[q] * (.85f + .3f * r.uni()); } } std::memset(el, 0, sizeof el); std::memset(eh, 0, sizeof eh); }
     void put(const float *y, const Seat &s, float pan, float gain, float gainTo)
     {
-        const float p = .8f * pan, g[2] = {std::cos((p + 1) * PI / 4) * 1.2f, std::sin((p + 1) * PI / 4) * 1.2f}; const int dl = (int)((.001f + .012f * s.far) * FS), it = (int)std::lround(std::abs(p) * .00015f * FS), pl = std::clamp((int)std::lround((p + 1) * 4), 0, 8); quietFor[pl] = 0;
+        const float p = .8f * pan, g[2] = {std::cos((p + 1) * PI / 4) * 1.2f, std::sin((p + 1) * PI / 4) * 1.2f}; const int dl = (int)((.001f + .012f * s.away) * FS), it = (int)std::lround(std::abs(p) * .00015f * FS), pl = std::clamp((int)std::lround((p + 1) * 4), 0, 8); quietFor[pl] = 0;
         for (int c = 0; c < 2; ++c) { const int k = at + dl + ((p > 0) == (c == 0) ? it : 0); float *a = dry[c].data(), *b = send[pl][c].data(); const float dg = (gainTo - gain) / Q; for (int i = 0; i < Q; ++i) { const float v = y[i] * g[c] * (gain + dg * (float)i); const int w = (k + i) & (LEN - 1); a[w] += v; b[w] += v; } }
     }
     /* straight and early sound of this step; what was read is wiped */

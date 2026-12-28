@@ -8,7 +8,7 @@ if w=='6':
     for a,b,k in((.4,2.0,50),(2.8,4.4,45),(5.2,7.4,38)): on(a,b-a,k)
     x=8.3;L=[(50,1.),(53,.8),(52,.8),(50,1.),(48,.8),(45,.8),(50,2.4)]
     for i,(k,d) in enumerate(L): on(x,d,k,.7,i+1<len(L) and L[i+1][0]!=k);x+=d
-    E+=[(T0-.6,'set '+s) for s in('follow 1','song 0','key 3','scale 0','asiplay 1','women .55')]+[(T0-.6,'bpm 70')]
+    E+=[(T0-.6,'set '+s) for s in('follow 1','song 0','key 3','scale 0','asiplay 1','rise 1','women .55')]+[(T0-.6,'bpm 70')]
     M=[[(50,2),(52,1),(53,1)],[(53,3),(50,1)],[(57,2),(55,1),(53,1)],[(55,3),(52,1)],[(57,2),(58,1),(60,1)],[(62,3),(58,1)],[(57,1),(61,1),(64,2)],[(62,8)]]
 else:
     B=60/84.;BAR=4*B;T0=17.2
@@ -20,7 +20,7 @@ else:
     E+=[(13.3*B,'set men .8'),(13.3*B,'set women 0'),(13.3*B,'set brief 0'),(13.3*B,'set rise .3')]
     x=.4+13.8*B;L=[(50,1.),(53,.8),(52,.8),(50,1.),(45,2.0)]
     for i,(k,d) in enumerate(L): on(x,d,k,.7,i+1<len(L) and L[i+1][0]!=k);x+=d
-    E+=[(T0-.6,'set '+s) for s in('follow 2','song 0','key 3','scale 0','asiplay 1','women .55')]+[(T0-.6,'bpm 84')]
+    E+=[(T0-.6,'set '+s) for s in('follow 2','song 0','key 3','scale 0','asiplay 1','rise 1','women .55')]+[(T0-.6,'bpm 84')]
     M=[[(62,4)],[(62,4)],[(62,2),(64,2)],[(65,4)],[(69,3),(72,1)],[(74,3),(72,1)],[(70,2),(69,1),(67,1)],[(69,3),(73,1)],[(74,8)]]
 t=T0;F=[q for b in M for q in b]
 for i,(k,d) in enumerate(F): on(t,d*B,k,.75,i+1<len(F) and F[i+1][0]!=k);t+=d*B

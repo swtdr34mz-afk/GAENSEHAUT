@@ -25,7 +25,7 @@ struct Short { bool wom, loud; float len, k; int n, peak, from; const int8_t *l,
 constexpr int NTAP = 320, NLOW = 576, SHAPES = 18;      /* 3 strengths x 6 openings, from the hum to Ah */
 /* ---- who sits where */
 enum Desk { MEL, ROOT, SUB, L2, L3, L4, L5, W0, W1, W2, DESKS };
-struct DeskDef { int n; const char *who; float size, width, far, gain; int lo, hi; const char *from; };      /* from: at which bar of the rise each one comes in */
+struct DeskDef { int n; const char *who; float size, width, away, gain; int lo, hi; const char *from; };      /* from: at which bar of the rise each one comes in */
 /* who: men by one letter (1..9, a 10, b 11), women 1..9 */
 static const DeskDef DESK[DESKS] = {
     {10, "165ab27341", -.02f, .42f, .12f, 1.12f, 36, 66, "0000122344"}, {10, "84a15684a8", -.06f, .32f, .30f, 1.45f, 33, 51, "0000112244"}, {3, "888", -.09f, .18f, .35f, 1.70f, 30, 42, "444"},
@@ -34,7 +34,7 @@ static const DeskDef DESK[DESKS] = {
 constexpr float MORE = 1.4f;      /* CROWD all the way up: so many times the people of the accepted example */
 inline int seatsOf(int d) { return (int)std::lround(DESK[d].n * MORE); }
 inline bool ofWomen(int d) { return d >= W0; }
-struct Seat { int desk = 0, rank = 0, singer = 0, g0 = 0, ng = 0, place = 0; float from = 0, pan = 0, far = 0, gain = 1, size = 0; bool wom = false; std::vector<float> fir; std::vector<int> at; int taps(int g) const { return g0 + 3 * g < 50 && !wom ? NLOW : NTAP; } const float *h(int g, int shape) const { return &fir[(size_t)(at[(size_t)g] + shape * taps(g))]; } };
+struct Seat { int desk = 0, rank = 0, singer = 0, g0 = 0, ng = 0, place = 0; float from = 0, pan = 0, away = 0, gain = 1, size = 0; bool wom = false; std::vector<float> fir; std::vector<int> at; int taps(int g) const { return g0 + 3 * g < 50 && !wom ? NLOW : NTAP; } const float *h(int g, int shape) const { return &fir[(size_t)(at[(size_t)g] + shape * taps(g))]; } };
 
 struct Fft { int n; std::vector<std::complex<float>> w; std::vector<int> r; explicit Fft(int n_) : n(n_), w((size_t)n_ / 2), r((size_t)n_) { for (int i = 0; i < n / 2; ++i) w[(size_t)i] = std::polar(1.f, -2 * PI * (float)i / (float)n); int l = 0; while (1 << l < n) ++l; for (int i = 0; i < n; ++i) { int q = 0; for (int b = 0; b < l; ++b) if (i >> b & 1) q |= 1 << (l - 1 - b); r[(size_t)i] = q; } }
     void run(std::complex<float> *x) const { for (int i = 0; i < n; ++i) if (r[(size_t)i] > i) std::swap(x[i], x[r[(size_t)i]]); for (int m = 2; m <= n; m *= 2) { const int h = m / 2, s = n / m; for (int a = 0; a < n; a += m) for (int i = 0; i < h; ++i) { const auto u = x[a + i]; const auto &c = w[(size_t)(i * s)]; const auto &y = x[a + i + h]; const std::complex<float> v(y.real() * c.real() - y.imag() * c.imag(), y.real() * c.imag() + y.imag() * c.real()); x[a + i] = u + v; x[a + i + h] = u - v; } } } };
@@ -58,9 +58,10 @@ struct Tank
     template <class Stop> bool people(Stop &&stop)
     {
         seat.clear(); static const float BAR[7] = {0, .113f, .197f, .283f, .41f, .567f, .74f};
-        for (int d = 0; d < DESKS; ++d) { first[d] = (int)seat.size(); const auto &D = DESK[d]; const int n = seatsOf(d); for (int i = 0; i < n; ++i) { Rng r((uint32_t)(d * 100 + i + 3)); Seat s; s.desk = d; s.rank = i; s.wom = ofWomen(d); const char c = D.who[i % D.n]; const int no = c >= 'a' ? c - 'a' + 10 : c - '0'; s.singer = no - 1 + (s.wom ? 11 : 0); s.from = BAR[D.from[i % D.n] - '0'];
+        for (int d = 0; d < DESKS; ++d) { first[d] = (int)seat.size(); const auto &D = DESK[d]; const int n = seatsOf(d); for (int i = 0; i < n; ++i) { Rng r((uint32_t)(d * 100 + i + 3)), two((uint32_t)(d * 100 + i / 2 + 59)); Seat s;      /* two and two stand alike on both sides, so that no side is louder */
+            s.desk = d; s.rank = i; s.wom = ofWomen(d); const char c = D.who[i % D.n]; const int no = c >= 'a' ? c - 'a' + 10 : c - '0'; s.singer = no - 1 + (s.wom ? 11 : 0); s.from = BAR[D.from[i % D.n] - '0'];
             /* the first ones stand in the middle and to both sides: a few men are not a crowd in one corner */
-            const float u = (float)(i + 1) * .6180340f; s.pan = std::clamp(D.width * (2 * (u - std::floor(u)) - 1), -1.f, 1.f); s.far = std::clamp(D.far + .25f * r.gauss(), 0.f, 1.f); s.gain = D.gain * std::pow(10.f, r.gauss() * .06f); s.size = (D.size + .075f * r.gauss()) * .55f; s.place = (int)std::lround((.8f * s.pan + 1) * 4); s.g0 = D.lo; s.ng = (D.hi - D.lo) / 3 + 1; seat.push_back(std::move(s)); } }
+            const float u = (float)(i / 2 + 1) * .6180340f, z = u - std::floor(u); s.pan = std::clamp(D.width * z * ((i ^ d) & 1 ? 1.f : -1.f), -1.f, 1.f); s.away = std::clamp(D.away + .25f * two.gauss(), 0.f, 1.f); s.gain = D.gain * std::pow(10.f, two.gauss() * .06f); s.size = (D.size + .075f * r.gauss()) * .55f; s.place = (int)std::lround((.8f * s.pan + 1) * 4); s.g0 = D.lo; s.ng = (D.hi - D.lo) / 3 + 1; seat.push_back(std::move(s)); } }
         first[DESKS] = (int)seat.size(); Fft fft(2048); for (auto &s : seat) { if (stop()) return false; shape(s, fft); } return true;
     }
 private:

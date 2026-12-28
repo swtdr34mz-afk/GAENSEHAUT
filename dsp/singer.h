@@ -13,11 +13,11 @@ struct Wish { float open = .5f, dyn = .6f, bend = 0, push = 0; };
 struct Habit { float press = .5f, bloom = 4, life = 1, binding = 1, late = 1; };      /* PRESS, SWELL, LIFE */
 struct Person
 {
-    enum Mode { OUT, WAITS, SINGS, ENDS, BREATHES, BRIEF };
-    const Tank *tank = nullptr; const Seat *seat = nullptr; Rng r {1}; int mode = OUT, line = -1; bool ground = false; float level = 0, wantLevel = 0;      /* level: how much of him is wanted (MEN, WOMEN ...) */
+    enum Mode { GONE, WAITS, SINGS, ENDS, BREATHES, BRIEF };
+    const Tank *tank = nullptr; const Seat *seat = nullptr; Rng r {1}; int mode = GONE, line = -1; bool ground = false; float level = 0, wantLevel = 0;      /* level: how much of him is wanted (MEN, WOMEN ...) */
     void prepare(const Tank *t, const Seat *s, uint32_t n) { *this = Person(); tank = t; seat = s; r = Rng(n * 131 + 7); me = r.gauss() * .024f; own = r.gauss() * .13f; will = .72f + .28f * r.uni(); wander.init(r, .9f); strength.init(r, .45f); opening.init(r, 1.f); force.init(r, .8f); opNote = r.gauss(); std::memset(past, 0, sizeof past); hp[0].pass(150, FS, true); hp[1] = hp[0]; lp[0].pass(150, FS, false); lp[1] = lp[0]; }
     bool singing() const { return mode == SINGS || mode == WAITS || mode == BRIEF || mode == BREATHES; }
-    bool heard() const { return mode != OUT; }
+    bool heard() const { return mode != GONE; }
     float loud = 0;      /* how strong he sings now, 0..1 */
     /* a new breath. in: seconds until then */
     void begin(float key, float in, const Habit &h, float soft = 0)
@@ -30,21 +30,21 @@ struct Person
         if (mode == WAITS || mode == BREATHES) { to = key; return; } if (mode != SINGS) { begin(key, in, h); return; }
         to = next = key; moveIn = std::max(0.f, in + (.35f * me + std::abs(r.gauss()) * .010f) * h.late * h.life);
     }
-    void end(float in) { if (mode == WAITS && wait > .03f) { mode = OUT; return; } if (mode == BREATHES) { mode = OUT; return; } if (mode == SINGS || mode == WAITS) { if (mode == WAITS) start(); mode = ENDS; since = -std::max(0.f, in + .02f + r.gauss() * .03f); fall = .20f + .12f * r.uni(); } }
+    void end(float in) { if (mode == WAITS && wait > .03f) { mode = GONE; return; } if (mode == BREATHES) { mode = GONE; return; } if (mode == SINGS || mode == WAITS) { if (mode == WAITS) start(); mode = ENDS; since = -std::max(0.f, in + .02f + r.gauss() * .03f); fall = .20f + .12f * r.uni(); } }
     void brief(float key, float in, float len, float st, const Habit &h)
     {
         if (mode == SINGS || mode == ENDS || mode == BRIEF) tail = amp;
         const bool wom = seat->wom; float best = 1e9f; for (auto &q : tank->brief) if (q.wom == wom) { const float c = std::abs(std::log2(q.len / len)) * 2.2f + std::abs(q.k - key) * .06f + (q.loud != (st > .6f) ? .5f : 0) + 1.3f * r.uni(); if (c < best) { best = c; shape = &q; } }
         stretch = std::clamp(len * std::exp(.16f * r.gauss()) / shape->len, .7f, 2.4f); force9 = std::clamp(st + .05f * r.gauss(), 0.f, 1.f); to = key; wait = std::max(0.f, in + (.7f * me + r.gauss() * .02f) * h.life); mode = WAITS; again = true; opNote = r.gauss();
     }
-    void quiet() { mode = OUT; amp = tail = loud = 0; }
+    void quiet() { mode = GONE; amp = tail = loud = 0; }
     /* Q more samples of him, added nowhere: he gives them out, without his place in the room. false: nothing heard */
     bool run(float *o, const Wish &w, const Habit &h, float lowShare)
     {
         level = fresh ? wantLevel : level + (wantLevel - level) * .02f; float A = -90, K = to, op = 0, dy = 0, pr = 0, target = 0; const bool wom = seat->wom; tail *= .86f; if (tail < 1e-5f) tail = 0;
         if (mode == WAITS) { if ((wait -= DT) <= 0) start(); else if (tail == 0 && amp == 0) return flush(o); }
         if (mode == BREATHES) { if ((wait -= DT) <= 0) { softer = -3; again = false; start(); air = 7 + 5 * r.uni(); } else if (amp == 0) return flush(o); }
-        if (mode == OUT) { loud = 0; if (amp == 0 && tail == 0) return flush(o); }
+        if (mode == GONE) { loud = 0; if (amp == 0 && tail == 0) return flush(o); }
         const float wa = wander.next(r), sg = strength.next(r), on = opening.next(r), fo = force.next(r); const bool low = key < 49.5f;
         if (mode == SINGS || mode == ENDS) {
             t += DT; age += DT; if (mode == ENDS) since += DT;
@@ -55,14 +55,14 @@ struct Person
             const float fr = t * 100, ed = std::clamp(1 - (fr - 45) / 30, 0.f, 1.f); if (ed > 0) K += at(first->p, 90, fr, 1 / 30.f) * .8f * ed;
             A = at(first->l, 90, fr * 1.25f, 1 / 3.f) * std::clamp(1 - (fr - 60) / 30, 0.f, 1.f) + softer * std::exp(-t / 1.5f); if (fr < 4) A = std::min(A, -26 + fr * 5.f);
             const float bl = h.bloom * (low ? .5f : 1.f) * (bound ? .30f : 1.f); A -= bl * std::exp(-age / bloomT) * (bound ? std::min(1.f, age / .1f) : 1.f); A += dip + sg * (ground ? .05f : low ? .3f : .7f) * h.life; K += (ground ? 0 : own * (low ? .4f : 1.f)) * h.life + wa * (low ? .022f : .045f) * (ground ? .15f : 1.f) * h.life; target = 1;
-            if (mode == ENDS && since > 0) { K -= .3f * smo(since / .3f); target = 1 - smo(since / fall); if (target <= 0) mode = OUT; }
+            if (mode == ENDS && since > 0) { K -= .3f * smo(since / .3f); target = 1 - smo(since / fall); if (target <= 0) mode = GONE; }
             else if (mode == SINGS && !way && next <= 0 && (ground && gone == 0 ? air : air -= DT) < 0) { gone += DT; target = 1 - smo(gone / .28f); if (target <= 0) { mode = BREATHES; wait = .16f + .20f * r.uni(); gone = 0; } } else gone = 0;
             dy = std::clamp(w.dyn + w.push * .3f + .05f * fo, 0.f, 1.f); pr = h.press * will * smo((dy - .60f) / .32f); op = std::clamp(w.open + .07f * opNote + .05f * on + .22f * pr, 0.f, 1.f); const float q = dy * std::clamp(1 + std::clamp(A, -12.f, 0.f) / 14, 0.f, 1.f); mix(q, pr, op); A += (dy - 1) * 11; }
         else if (mode == BRIEF) {
-            t += DT; const float fr = t * 100, u = fr < (float)(shape->peak - shape->from) ? fr + (float)shape->from : (float)shape->peak + (fr - (float)(shape->peak - shape->from)) / stretch; const float n = (float)shape->n - 1; A = u >= n ? .5f * shape->l[shape->n - 1] - (u - n) * 14 * stretch : at(shape->l, shape->n, u, .5f); if (fr < 3) A -= 16 * (1 - fr / 3); K = key + own * .7f * (ground ? 0 : 1) + .06f * opNote + at(shape->p, shape->n, std::min(u, n), 1 / 40.f) * (ground ? .25f : low ? .45f : .65f); now = K; target = 1; if (A < -58) { mode = OUT; target = 0; }
+            t += DT; const float fr = t * 100, u = fr < (float)(shape->peak - shape->from) ? fr + (float)shape->from : (float)shape->peak + (fr - (float)(shape->peak - shape->from)) / stretch; const float n = (float)shape->n - 1; A = u >= n ? .5f * shape->l[shape->n - 1] - (u - n) * 14 * stretch : at(shape->l, shape->n, u, .5f); if (fr < 3) A -= 16 * (1 - fr / 3); K = key + own * .7f * (ground ? 0 : 1) + .06f * opNote + at(shape->p, shape->n, std::min(u, n), 1 / 40.f) * (ground ? .25f : low ? .45f : .65f); now = K; target = 1; if (A < -58) { mode = GONE; target = 0; }
             dy = force9; const float q = dy * std::clamp(1 + std::clamp(A, -14.f, 0.f) / 20, 0.f, 1.f); op = std::clamp(w.open + .05f * opNote + .10f * std::clamp(1 + A / 14, -1.f, 0.f), 0.f, 1.f); mix(q, 0, op); A += (dy - 1) * 13; }
         const float a1 = target > 0 ? std::pow(10.f, A * .05f) * target : 0; float goal = std::max(a1, tail); if (goal < 1e-5f) goal = 0; loud = goal * level;
-        K += w.bend; if (mode == OUT || mode == WAITS || mode == BREATHES) K = now + w.bend;
+        K += w.bend; if (mode == GONE || mode == WAITS || mode == BREATHES) K = now + w.bend;
         voice(K, wom ? .68f * h.life : (ground ? .08f : low ? .24f : .68f) * h.life, goal); amp = goal; throat(o, lowShare); return true;
     }
     float key = 48;
@@ -70,7 +70,7 @@ private:
     static float at(const int8_t *c, int n, float x, float s) { if (x <= 0) return c[0] * s; if (x >= (float)n - 1) return c[n - 1] * s; const int i = (int)x; return (c[i] + (c[i + 1] - c[i]) * (x - (float)i)) * s; }
     void start()
     {
-        key = from = now = to; next = -1; way = nullptr; t = age = 0; bound = false; gone = 0; if (again) { mode = BRIEF; } else { mode = SINGS; first = &tank->begin[seat->wom][(size_t)(r.uni() * (float)tank->begin[seat->wom].size()) % tank->begin[seat->wom].size()]; bloomT = .30f + .25f * r.uni(); opNote = r.gauss(); air = 6.5f + 5 * r.uni(); }
+        key = from = now = to; next = -1; way = nullptr; t = again ? 0 : .03f; age = 0; bound = false; gone = 0; if (again) { mode = BRIEF; } else { mode = SINGS; first = &tank->begin[seat->wom][(size_t)(r.uni() * (float)tank->begin[seat->wom].size()) % tank->begin[seat->wom].size()]; bloomT = .30f + .25f * r.uni(); opNote = r.gauss(); air = 6.5f + 5 * r.uni(); }
         pick(key, amp > 1e-4f || tail > 1e-4f);
     }
     void bind()
@@ -114,8 +114,8 @@ private:
         /* deep down only one man of a line sings the ground, straight; the others lie above it: many of them there would beat against each other */
         const float lo = smo((51.f - now) / 3.f); if (lo > 0 || lowState > 0) { const float l0 = lowState, dl = (lo - l0) / Q, g0 = groundNow, dg = ((ground ? lowShare : 0.f) - g0) * .08f / Q; for (int i = 0; i < Q; ++i) { const float v = o[i], hi = hp[1].run(hp[0].run(v)), b = lp[1].run(lp[0].run(v)), l = l0 + dl * (float)i; o[i] = v + l * (hi + b * (g0 + dg * (float)i) - v); } lowState = lo; groundNow = g0 + dg * Q; } else for (auto *q : {hp, lp}) { q[0].clear(); q[1].clear(); }
     }
-    bool goalHeard() const { return amp > 0 || mode != OUT; }
-    bool flush(float *o) { if (rest <= 0) { fresh = true; due = 0; stepA = stepB = 0; if (lowState > 0) { lowState = 0; hp[0].clear(); hp[1].clear(); lp[0].clear(); lp[1].clear(); } return false; } std::memset(past + NLOW, 0, sizeof(float) * Q); const int m = mode; mode = OUT; throat(o, 0); mode = m; return true; }
+    bool goalHeard() const { return amp > 0 || mode != GONE; }
+    bool flush(float *o) { if (rest <= 0) { fresh = true; due = 0; stepA = stepB = 0; if (lowState > 0) { lowState = 0; hp[0].clear(); hp[1].clear(); lp[0].clear(); lp[1].clear(); } return false; } std::memset(past + NLOW, 0, sizeof(float) * Q); const int m = mode; mode = GONE; throat(o, 0); mode = m; return true; }
     float me = 0, own = 0, will = 1, wait = 0, to = 48, from = 48, now = 48, next = -1, moveIn = 0, t = 0, age = 0, since = 0, fall = .25f, softer = 0, tail = 0, amp = 0, air = 9, gone = 0, bloomT = .4f, opNote = 0, stretch = 1, force9 = .5f, f = 0, speed = 1; bool bound = false, again = false, same = true, fresh = true;
     const Move *way = nullptr; const Begin *first = nullptr; const Short *shape = nullptr; Slow wander, strength, opening, force; int tone = 0, alt = -1, due = 0, taps = NTAP, last = 0, rest = 0; double pos = 14, altPos = 0, stepA = 0, stepB = 0; float u = 0, xf = .001f, wd[3] = {1, 0, 0}, wo = 0, pn = 0, lowState = 0, groundNow = 0; Biquad hp[2], lp[2];
     alignas(16) float past[NLOW + Q], h9[NLOW] = {}, dh[NLOW] = {};
