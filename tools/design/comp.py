@@ -70,5 +70,6 @@ d.text((240*Z,(HY+6.2)*Z),'?',font=F('yeseva-one',17),fill=255,anchor='ms');cx,c
 d.rounded_rectangle([(cx-6)*Z,(cy-4.6)*Z,(cx+3.6)*Z,(cy+5)*Z],2.4*Z,fill=255);d.arc([(cx+1.2)*Z,(cy-3.4)*Z,(cx+8)*Z,(cy+2.8)*Z],-90,90,fill=255,width=int(1.6*Z))
 q=cv2.resize(np.array(im),(W*K,H*K),interpolation=cv2.INTER_AREA).astype(f32)/255;can=can*(1-q[...,None])+np.array([.40,.68,.95],f32)*.86*q[...,None]
 can=can+glow;ed=np.clip(np.minimum.reduce([xx,W-xx,(H-yy)*1.2])/70,0,1);can*=(.62+.38*ed**.7)[...,None]
-can=np.where(can>.86,.86+.14*np.tanh((can-.86)/.14),can);if V: np.savez(OUT.replace('.png','.npz'),p=cv2.resize(np.clip(can,0,1),(W,H),interpolation=cv2.INTER_AREA),a=cv2.resize(al,(W,H),interpolation=cv2.INTER_AREA))
+can=np.where(can>.86,.86+.14*np.tanh((can-.86)/.14),can)
+if V: np.savez(OUT.replace('.png','.npz'),p=cv2.resize(np.clip(can,0,1),(W,H),interpolation=cv2.INTER_AREA),a=cv2.resize(al,(W,H),interpolation=cv2.INTER_AREA))
 cv2.imwrite(OUT,(np.clip(can,0,1)*255+r.random(can.shape)*.8).astype(np.uint8));cv2.imwrite(OUT.replace('.png','_1x.png'),cv2.resize((np.clip(can,0,1)*255).astype(np.uint8),(W,H),interpolation=cv2.INTER_AREA))
