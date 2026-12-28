@@ -71,7 +71,7 @@ row(R1,58,570,[('FOLLOW','head'),('OFF',''),('CHORALE',''),('RITUAL','on'),('CAN
 row(R1,930,1442,[('CHORDS','head'),('1','on'),('2',''),('3',''),('LEVEL','head'),('SOFT',''),('MEDIUM','on'),('LOUD','')])
 row(R2,58,570,[('RISE','head'),('BY HAND','on'),('AS I PLAY',''),('OCTAVE','head'),('0','on'),('-1','')])
 row(R2,930,1442,[('TONES','head'),('LONG','on'),('SHORT',''),('LEGATO','led1'),('MPE','led0')])
-nm='Gänsehaut';f=F('elsie-swash-caps',54);d.text((750*S,(918-Y0)*S),nm,font=f,fill=255,anchor='ms')
+# (the name stands on the leather in raised gold: name.py)
 txt=np.array(im);gold=np.maximum(orn,txt)
 cv2.imwrite('gold.png',gold);cv2.imwrite('text.png',txt);import json;json.dump(WORDS,open('words.json','w'))
 # relief: raised panel for each section, pressed line round it

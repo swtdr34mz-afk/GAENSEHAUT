@@ -1,0 +1,128 @@
+/* SPDX-License-Identifier: MPL-2.0
+ * GAENSEHAUT - the choir: who sings what. Every key is a line of several people; under it FOLLOW gives the other desks their tones.
+ * RISE is the one big gesture: a few men humming, then more of them, the deep ones, the women above, the mouths open. It grows by people, mouths and register, hardly by loudness. */
+#pragma once
+#include "singer.h"
+#include "church.h"
+#include "follow.h"
+#include "guard.h"
+namespace gh
+{
+struct Settings { float men = .80f, women = .55f, crowd = .70f, mouth = .62f, press = .36f, swell = .45f, life = .52f, nave = .60f, size = .72f, rise = .70f, expr = 1; int follow = 1, song = 0, level = 1, octave = 0, fixed = 0, scale = 0; bool asIPlay = true, brief = false, legato = true; };
+struct Choir
+{
+    static constexpr int B = 2 * Q, PLAYED = 8, LINES = 20, MAXP = 110; enum { F_ROOT = PLAYED, F_SUB, F_L2, F_L3, F_L4, F_L5, F_W1, F_W2, F_A, F_B };
+    struct Line { bool on = false, brief = false, women = true, men = true; int src = -1, key = 48, ch = 1; float level = 1, vel = .7f, st = .7f; int menKey = -1, womKey = -1; float age = 0; uint32_t desks = 0; float lowShare = 1; };
+    Settings s; const Tank *tank = nullptr; std::vector<Person> p; Line line[LINES]; Follow follow; Follow::Clock song; Gallery gallery; Nave nave; Double up[4]; Rng r {99}; int people = 0;
+    float bend[17] = {}, push[17] = {}, bendAll = 0, pushAll = 0, tuned[128] = {};
+    float rise = .06f, played = 0, idle = 99;      /* where the rise is now */
+    float light = 0, share = 0, menNow = 0, womenNow = 0;      /* for the picture */
+    void prepare(const Tank *t) { tank = t; people = std::min(MAXP, (int)t->seat.size()); p.resize((size_t)people); for (int i = 0; i < people; ++i) p[(size_t)i].prepare(t, &t->seat[(size_t)i], (uint32_t)i + 1); gallery.prepare(); nave.prepare(3.8f); for (auto &u : up) u = Double(); for (auto &l : line) l = {}; follow.reset(); power = 0; gain = 0; std::memset(gains, 0, sizeof gains); g9 = gTo = 1; for (auto &q : xl) q.clear(); xl[0].pass(150, 48000, false); xl[1] = xl[2] = xl[3] = xl[0]; xh[0].pass(150, 48000, true); xh[1] = xh[2] = xh[3] = xh[0]; el = eh = 0; menUp = womUp = 0; rise = s.asIPlay ? .06f : s.rise; played = 0; idle = 99; }
+    /* ---- the keys */
+    void noteOn(int key, float vel, int ch = 1)
+    {
+        key = std::clamp(key - 12 * s.octave, 24, 96); follow.noteOn(key, vel); lastVel = vel; if (idle > 1.5f && active() == 0) freshStart(); idle = 0; for (auto &h : held) if (h.key == key) h.key = -1; Held *h = &held[0]; for (auto &q : held) if (q.key < 0) { h = &q; break; } *h = {key, 0, vel, ch, false};
+        if (s.brief) { Line &l = freeLine(key); l = make(key, vel, ch); l.brief = true; l.st = std::clamp(.45f + .5f * vel, .3f, 1.f); staff(l, true); return; }
+        /* bound: the line that lies nearest goes there, as long as it did not begin at the same moment (that is a chord) */
+        if (s.legato) { Line *b = nullptr; for (int i = 0; i < PLAYED; ++i) { Line &l = line[i]; if (l.on && !l.brief && l.age > .065f && l.ch == ch) if (!b || std::abs(l.key - key) < std::abs(b->key - key)) b = &l; } if (b && std::abs(b->key - key) <= 14) { moveLine(*b, key, vel); return; } }
+        Line &l = freeLine(key); l = make(key, vel, ch); staff(l, false);
+    }
+    void noteOff(int key)
+    {
+        key = std::clamp(key - 12 * s.octave, 24, 96); follow.noteOff(key); for (auto &h : held) if (h.key == key) h.key = -1;
+        for (int i = 0; i < PLAYED; ++i) { Line &l = line[i]; if (!l.on || l.key != key) continue; if (l.brief) { l.on = false; continue; } int back = -1; if (s.legato) for (auto &h : held) if (h.key >= 0 && !sung(h.key) && (back < 0 || std::abs(h.key - key) < std::abs(back - key))) back = h.key; if (back >= 0) moveLine(l, back, l.vel); else endLine(l); }
+    }
+    void allOff() { for (auto &h : held) h.key = -1; for (auto &l : line) if (l.on) endLine(l); follow.reset(); }
+    void silence() { for (auto &h : held) h.key = -1; for (auto &l : line) l.on = false; for (auto &q : p) q.quiet(); follow.reset(); }
+    int active() const { int n = 0; for (auto &l : line) n += l.on; return n; }
+    int singers() const { int n = 0; for (auto &q : p) n += q.heard(); return n; }
+    /* ---- 128 samples at 48 kHz */
+    void render(float *L, float *R)
+    {
+        std::memset(L, 0, sizeof(float) * B); std::memset(R, 0, sizeof(float) * B); if (!people) return;
+        steer(); lead(); float o[Q]; float pw = 0, mw = 0, ww = 0; int sing = 0; bool anyLine = false; for (auto &l : line) if (l.on) { l.age += DT; anyLine = true; }
+        const Habit hm = habit(); const float menG = std::pow(menUp / .80f, 1.5f), womG = std::pow(womUp / .55f, 1.5f); for (auto &l : line) { l.lowShare = 0; } int lows[LINES] = {}, first[LINES]; std::fill(first, first + LINES, -1);
+        for (int i = 0; i < people; ++i) { auto &q = p[(size_t)i]; if (q.line < 0 || !q.heard()) { q.ground = false; continue; } if (!q.seat->wom && q.key < 50.5f) { ++lows[q.line]; if (q.mode == Person::SINGS || q.mode == Person::ENDS || q.mode == Person::BRIEF) { if (first[q.line] < 0 || (q.ground && !p[(size_t)first[q.line]].ground)) first[q.line] = i; } } }
+        for (int i = 0; i < people; ++i) {
+            auto &q = p[(size_t)i]; const Seat &t = *q.seat; if (q.line >= 0) q.ground = first[q.line] == i; const bool has = q.line >= 0; const Line &l = line[has ? q.line : 0]; const float knob = t.wom ? womG : menG, base = has ? t.gain * l.level * extra(t.desk, t.wom ? l.brief || s.follow == Follow::RITUAL : l.brief) : q.wantLevel; if (has) q.wantLevel = base;
+            Wish w; const float ri = rise; if (t.wom) { w.open = .15f + .42f * ri; w.dyn = .10f + .72f * ri; } else { w.open = .06f + .58f * std::pow(ri, .8f); w.dyn = .38f + .46f * ri; } if (has && l.brief) w.open = .50f + .30f * ri; w.open = std::clamp(w.open + (s.mouth - .62f) * (s.mouth > .62f ? 1.6f : 1.1f), 0.f, 1.f); if (has && q.line < PLAYED) { w.dyn += .30f * (l.vel - .65f); w.bend = bend[l.ch] + bendAll; w.push = std::max(push[l.ch], pushAll); } else { w.bend = bendAll; w.push = pushAll; } w.dyn = std::clamp(w.dyn * (.55f + .45f * s.expr), 0.f, 1.f);
+            if (!q.run(o, w, hm, has && q.line != F_SUB ? 1.55f * std::sqrt((float)std::max(1, lows[q.line])) : 0)) { gains[i] = knob * q.wantLevel; continue; }
+            gallery.put(o, t, q.ground ? 0.f : t.pan, gains[i], knob * q.level); gains[i] = knob * q.level;
+            if (q.singing() && has) { pw += base * base * (l.brief ? std::pow(10.f, (l.st - 1) * 1.3f) : std::pow(10.f, (w.dyn - 1) * 1.1f)) * (t.wom || q.key > 50.5f ? 1.f : .25f) * openLoud(w.open); ++sing; } if (t.wom) ww += q.loud * q.loud * knob * knob; else mw += q.loud * q.loud * knob * knob; }
+        /* people make it bigger, hardly louder: about 3 dB from the first man to the full choir */
+        if (pw > 0) { if (power <= 0) power = pw; const float to = std::max(pw, power * std::exp(-DT / 1.6f)); power += (to - power) * (1 - std::exp(-DT / (to > power ? .12f : .5f))); } const float want = power > 0 ? std::pow(10.f, (3.f * rise) / 20) * 6.98f / std::pow(power, .44f) : 0; if (gain <= 0) gain = want; const float g0 = gain; gain += (want * (.35f + .65f * s.expr * s.expr) - gain) * .08f;
+        share += ((float)sing / std::max(1.f, 73.f) - share) * .02f; menNow += (std::sqrt(mw) - menNow) * .06f; womenNow += (std::sqrt(ww) - womenNow) * .06f;
+        float d[2][Q], e[2][Q], D[2][B], E[2][B], W[2][B]; gallery.get(d[0], d[1], e[0], e[1]); for (int c = 0; c < 2; ++c) { up[c].run(d[c], D[c]); up[2 + c].run(e[c], E[c]); } for (int i = 0; i < B; ++i) { const float g = g0 + (gain - g0) * (float)i / B; for (int c = 0; c < 2; ++c) { D[c][i] *= g; E[c][i] *= g; } }
+        nave.size(3.8f * std::exp2((s.size - .72f) * 2.4f)); nave.run(D[0], D[1], W[0], W[1], B); wetN += ((s.nave < .6f ? s.nave / .6f : 1 + 1.6f * (s.nave - .6f)) - wetN) * .02f; const float wet = .66f * wetN * (s.brief ? .85f : 1), dryG = .46f * (wetN > 1 ? 1 / (1 + .5f * (wetN - 1)) : 1), early = .55f * std::min(1.f, .25f + .75f * wetN);
+        for (int i = 0; i < B; ++i) { L[i] = dryG * (D[0][i] + early * E[0][i]) + wet * W[0][i]; R[i] = dryG * (D[1][i] + early * E[1][i]) + wet * W[1][i]; } carpet(L, R, anyLine); idle += DT;
+    }
+private:
+    struct Held { int key = -1; float age = 0, vel = .7f; int ch = 1; bool asked = false; }; Held held[16]; float gains[MAXP] = {}, power = 0, gain = 0, menUp = 0, womUp = 0, g9 = 1, gTo = 1, el = 0, eh = 0, wetN = 1, lastVel = .7f; Biquad xl[4], xh[4]; int menOct = 0, womOct = 1, tick = 0; int was[8] = {};
+    bool sung(int key) const { for (int i = 0; i < PLAYED; ++i) if (line[i].on && line[i].key == key) return true; return false; }
+    Habit habit() const { Habit h; h.press = s.press < .36f ? s.press / .36f * .5f : .5f + (s.press - .36f) / .64f * .5f; h.bloom = 4 * s.swell / .45f; h.life = s.life / .52f; h.binding = 1; h.late = 1; return h; }
+    /* an open mouth is heard as louder than a hum of the same strength (measured on the accepted example) */
+    static float openLoud(float o) { static const float X[7] = {.10f, .20f, .27f, .34f, .42f, .51f, .64f}, Y[7] = {-3, -3, -2, -.5f, 2, 4.5f, 5.5f}; return std::pow(10.f, .1f * gh::line(X, Y, o) / .88f); }
+    static float extra(int desk, bool brief) { static const float X[DESKS] = {1, 1, .88f, 1.36f, 1.29f, 1.16f, 1.24f, 1.55f, 1.33f, 1.24f}; return brief ? X[desk] : 1; }
+    void freshStart() { if (s.asIPlay) rise = .06f + .10f * lastVel; played = 0; menOct = 0; womOct = 1; power = 0; std::fill(was, was + 8, 0); }
+    /* where people sing a key: men and women an octave apart when the key lies too deep for the ones or too high for the others; it stays that way until it has to change */
+    int menKeyOf(int k) { while (k - 12 * menOct > 67) ++menOct; while (menOct > 0 && k - 12 * menOct < 45) --menOct; return k - 12 * menOct; }
+    int womKeyOf(int k) { while (k + 12 * womOct > 81) --womOct; while (womOct < 2 && k + 12 * womOct < 59) ++womOct; const int q = k + 12 * womOct; return q < 55 || (womOct == 2 && k < 43) ? -1 : q; }
+    Line make(int key, float vel, int ch) { Line l; l.on = true; l.key = key; l.vel = vel; l.ch = std::clamp(ch, 1, 16); l.level = 1; l.desks = follow.style != Follow::OFF ? 1u << MEL | 1u << W0 | (s.follow == Follow::OFF ? 0x3ffu : 0) : 0x3ffu; l.menKey = menKeyOf(key); l.womKey = womKeyOf(key); return l; }
+    Line &freeLine(int key) { for (int i = 0; i < PLAYED; ++i) if (line[i].on && line[i].key == key) { endLine(line[i]); return line[i]; } for (int i = 0; i < PLAYED; ++i) if (!line[i].on) { drop(i); return line[i]; } int o = 0; for (int i = 1; i < PLAYED; ++i) if (line[i].age > line[o].age) o = i; endLine(line[o]); drop(o); return line[o]; }
+    void drop(int i) { for (auto &q : p) if (q.line == i && q.mode != Person::ENDS && q.mode != Person::BRIEF) q.line = -1; }
+    int id(const Line &l) const { return (int)(&l - line); }
+    void endLine(Line &l) { l.on = false; const int n = id(l); for (auto &q : p) if (q.line == n) q.end(.03f * r.uni()); }
+    float keyFor(const Seat &t, const Line &l) const { const int k = t.wom ? l.womKey : l.menKey; return k < 0 ? -1.f : (float)k + tuned[std::clamp(k, 0, 127)]; }
+    /* does he come in yet? CROWD: how many of a desk there are; RISE: from when on */
+    bool wanted(const Seat &t) const { const int n = DESK[t.desk].n, most = std::max(1, (int)std::lround((float)n * (s.crowd <= .7f ? s.crowd / .7f : 1 + (s.crowd - .7f) / .3f * (MORE - 1)))); if (t.rank >= most) return false; const bool alone = t.wom && s.men < .03f; return t.from - (alone ? .41f : 0) <= rise + 1e-3f; }
+    bool fits(const Seat &t, float k) const { const auto &D = DESK[t.desk]; return k >= 0 && k >= (float)D.lo - 5 && k <= (float)D.hi + 3; }
+    int most(bool wom) const { int n = 0; for (int i = 0; i < PLAYED; ++i) n += line[i].on; static const int M[6] = {16, 16, 12, 9, 7, 6}, W[6] = {13, 13, 10, 8, 6, 5}; const float c = s.crowd <= .7f ? s.crowd / .7f : 1 + (s.crowd - .7f) * 1.33f; const int at = n > 5 ? 5 : n; return std::max(1, (int)std::lround((float)(wom ? W[at] : M[at]) * c)); }
+    /* people for a line: first who is free, then from lines that have more than their share */
+    void staff(Line &l, bool brief)
+    {
+        const int n = id(l); if (n >= PLAYED) { for (auto &q : p) if (l.desks >> q.seat->desk & 1) { const float k = keyFor(*q.seat, l); if (!wanted(*q.seat) || k < 0) continue; give(q, l, k, brief); } return; }
+        for (int w = 0; w < 2; ++w) { const int cap = most(w); int have = 0; for (int round = 0; round < 3 && have < cap; ++round) for (int rank = 0; rank < 14 && have < cap; ++rank) for (int d = w ? W0 : MEL; d < (w ? DESKS : W0) && have < cap; ++d) { if (!(l.desks >> d & 1)) continue; const int i = tank->first[d] + rank; if (i >= tank->first[d + 1]) continue; auto &q = p[(size_t)i]; const float k = keyFor(*q.seat, l); if (!fits(*q.seat, k) || !wanted(*q.seat) || (q.line == n && q.singing())) continue; const bool busy = q.line >= 0 && line[q.line].on && q.singing(); if (round == 0 && (busy || q.heard())) continue; if (round == 1 && busy) continue; if (round == 2) { if (!busy || q.line >= PLAYED) continue; int c = 0; for (auto &z : p) c += z.line == q.line && z.seat->wom == q.seat->wom && z.singing(); if (c <= cap) continue; } give(q, l, k, brief); ++have; } }
+    }
+    void give(Person &q, Line &l, float k, bool brief) { q.line = id(l); if (brief) q.brief(k, 0, 230.f, l.st, habit()); else q.begin(k, 0, habit()); }
+    void moveLine(Line &l, int key, float vel) { l.key = key; l.vel = l.vel + (vel - l.vel) * .5f; l.age = 0; l.menKey = menKeyOf(key); l.womKey = womKeyOf(key); go(l); }
+    void go(Line &l) { const int n = id(l); const Habit h = habit(); for (auto &q : p) if (q.line == n && q.singing()) { const float k = keyFor(*q.seat, l); if (k < 0 || (n < PLAYED && !fits(*q.seat, k))) q.end(0); else q.go(k, .018f * r.uni(), h); } }
+    /* the slow things: who comes in while the rise grows, who takes over a held key */
+    void steer()
+    {
+        follow.style = s.follow; follow.song = s.song; follow.fixed = s.fixed; follow.scale = s.scale; menUp += (s.men - menUp) * (menUp == 0 ? 1.f : .03f); womUp += (s.women - womUp) * (womUp == 0 ? 1.f : .03f);
+        const bool any = std::any_of(std::begin(held), std::end(held), [](const Held &h) { return h.key >= 0; }) || active() > 0; if (any) idle = 0;
+        if (!s.asIPlay) rise += (s.rise - rise) * .03f;
+        else { const double bar = follow.style != Follow::OFF && follow.going ? follow.barLen / follow.per(song) : 3.0; if (any) { played += DT; /* seven bars up to the top; then it breathes between three quarters and all of it */ const float b = played / (float)bar; static const float X[8] = {0, 1.5f, 3.5f, 4.5f, 6, 7, 8, 9}, Y[8] = {.06f, .14f, .34f, .48f, .74f, 1, .96f, .86f}; float to = b < 9 ? gh::line(X, Y, b) : .86f + .14f * std::sin((b - 9) * PI / 4); to = std::max(to * (.75f + .4f * lastVel), std::min(1.f, s.rise * wheel)); rise += (std::clamp(to, .05f, 1.f) - rise) * .012f; } else if (idle > .8f) { rise += (.06f - rise) * .004f; } }
+        for (auto &h : held) if (h.key >= 0) { h.age += DT; if (h.age > .28f && !h.asked && !s.brief) { h.asked = true; if (!sung(h.key)) { Line &l = freeLine(h.key); l = make(h.key, h.vel, h.ch); staff(l, false); } } }
+        if (++tick % 18 == 0) {      /* every 48 ms one of every line may come in */
+            for (int n = 0; n < LINES; ++n) { Line &l = line[n]; if (!l.on || l.brief || l.age < .15f) continue; int have[2] = {}; for (auto &q : p) if (q.line == n && q.singing()) ++have[q.seat->wom]; for (int w = 0; w < 2; ++w) { if (n < PLAYED && have[w] >= most(w)) continue; for (auto &q : p) { const Seat &t = *q.seat; if (t.wom != (w == 1) || !(l.desks >> t.desk & 1) || !wanted(t) || (q.line >= 0 && line[q.line].on && q.singing()) || (q.heard() && q.mode != Person::ENDS)) continue; const float k = keyFor(t, l); if (k < 0 || (n < PLAYED && !fits(t, k))) continue; q.line = n; q.begin(k, .25f * r.uni(), habit(), -5); break; } } } }
+    }
+public:
+    float wheel = 0;      /* the wheel lifts RISE by hand while it follows the playing */
+private:
+    float followLevel() const { static const float a[] = {.62f, 1.f, 1.45f}; return a[std::clamp(s.level, 0, 2)]; }
+    /* the tones of a chord for the desks: what lies near stays, a third lies never deep, the melody is not rubbed */
+    void voicing(const Follow::Harmony &h, int *k)
+    {
+        k[0] = 36 + ((h.root - 36) % 12 + 12) % 12; k[1] = 31 + ((h.root - 31) % 12 + 12) % 12; static const float C[8] = {0, 0, 45, 50, 54.5f, 59.5f, 65, 69.5f}; static const int LO[8] = {0, 0, 41, 46, 50, 55, 60, 64}, HI[8] = {0, 0, 49, 55, 60, 65, 71, 76}; int count[12] = {};
+        static const int ORDER[6] = {2, 4, 6, 3, 5, 7}; for (int o : ORDER) { float best = 1e9f; int b = LO[o]; for (int t = LO[o]; t <= HI[o]; ++t) { bool in = false; for (int i = 0; i < h.n; ++i) in |= h.pc[i] == t % 12; if (!in) continue; float c = std::abs((float)t - C[o]) * .5f + (was[o] ? std::abs((float)(t - was[o])) * .8f : 0) + 1.6f * (float)count[t % 12] + (o != 2 && t == k[2] ? 3 : 0); if (h.third == t % 12) c += t < 49 ? 9.f : o == 4 || o == 6 ? -1.5f : 1.f; if (o >= 5 && follow.rubs(t)) c += 4; for (int z = 2; z < 8; ++z) if (z != o && count[t % 12] && k[z] == t) c += 1.5f; if (c < best) { best = c; b = t; } } k[o] = b; ++count[b % 12]; }
+        for (int i = 0; i < 8; ++i) was[i] = k[i];
+    }
+    void lead()
+    {
+        if (song.runs) song.ppq += DT * song.bpm / 60; follow.run(DT, song); static const int DESKOF[8] = {ROOT, SUB, L2, L3, L4, L5, W1, W2}; const int st = follow.style;
+        if (follow.over || st == Follow::OFF) for (int i = PLAYED; i < LINES; ++i) if (line[i].on) endLine(line[i]);
+        if (st == Follow::OFF) return;
+        if (follow.fresh) { int k[8]; voicing(follow.now, k); for (int i = 0; i < 8; ++i) { Line &l = line[PLAYED + i]; const bool canon = st == Follow::CANON, brief = st == Follow::RITUAL && i < 6 && !follow.ending(); if (canon && i != 0 && i != 2) { if (l.on) endLine(l); continue; } l.desks = 1u << DESKOF[i]; if (canon && i == 2) k[i] = 43 + ((follow.now.pc[1] - 43) % 12 + 12) % 12; const bool same = l.on && l.key == k[i] && l.brief == brief; l.key = l.menKey = l.womKey = k[i]; l.level = followLevel() * (canon ? .8f : 1); l.brief = brief; l.ch = 1; if (brief) { l.on = true; continue; } if (same) continue; if (l.on) { go(l); l.age = 0; } else { l.on = true; l.age = 0; staff(l, false); } } }
+        if (st == Follow::RITUAL && follow.hit > 0) for (int i = 0; i < 6; ++i) { Line &l = line[PLAYED + i]; if (!l.on) continue; l.st = std::clamp((.58f + .30f * rise) * (.82f + .18f * follow.hit) + .15f * (lastVel - .65f), .3f, 1.f); for (auto &q : p) if (q.seat->desk == DESKOF[i] && wanted(*q.seat)) { q.line = PLAYED + i; q.brief(keyFor(*q.seat, l), .028f * r.uni(), follow.heavy ? 287.f : 230.f, l.st, habit()); } }
+        for (int i = 0; i < follow.calls; ++i) { const auto &c = follow.call[i]; Line &l = line[c.who ? F_B : F_A]; l.desks = c.who ? 1u << L3 | 1u << L4 | 1u << L5 | 1u << SUB : 1u << W1 | 1u << W2 | 1u << L5; l.level = followLevel() * 1.25f; int m = c.key; while (m > 62) m -= 12; while (m < 48) m += 12; int w = m; while (w < 60) w += 12; if (c.on) { l.key = c.key; l.menKey = c.who ? m : m; l.womKey = w; l.brief = false; if (l.on) { go(l); l.age = 0; } else { l.on = true; l.age = 0; staff(l, false); } } else if (l.on && l.key == c.key) endLine(l); }
+    }
+    /* the ground lies under the choir like a carpet: always the same share, whatever the key */
+    void carpet(float *L, float *R, bool on)
+    {
+        float lo[2][B], a = 0, b = 0; for (int i = 0; i < B; ++i) { float x = L[i], y = R[i]; lo[0][i] = xl[1].run(xl[0].run(x)); lo[1][i] = xl[3].run(xl[2].run(y)); L[i] = xh[1].run(xh[0].run(x)); R[i] = xh[3].run(xh[2].run(y)); a += lo[0][i] * lo[0][i] + lo[1][i] * lo[1][i]; b += L[i] * L[i] + R[i] * R[i]; }
+        a /= 2 * B; b /= 2 * B; el += (a - el) * (1 - std::exp(-DT / (s.follow == Follow::RITUAL || s.brief ? .60f : .16f))); eh += (b - eh) * (1 - std::exp(-DT / .45f)); if (on && eh > 1e-7f) { const float d = 20 * std::log10(.42f * std::sqrt(eh / (el + 1e-12f))); gTo = std::pow(10.f, std::clamp(d, -14.f, 9.f) * .9f / 20); } const float g0 = g9; g9 += (gTo - g9) * (1 - std::exp(-DT / .14f));
+        for (int i = 0; i < B; ++i) { const float g = g0 + (g9 - g0) * (float)i / B, m = .5f * (lo[0][i] + lo[1][i]); L[i] += g * (.85f * m + .15f * lo[0][i]); R[i] += g * (.85f * m + .15f * lo[1][i]); }
+    }
+};
+}
