@@ -1,11 +1,11 @@
 # HANDOFF - GÄNSEHAUT (epic choir, real singers)
 
-**State 28.12.2026:** the plugin is built: engine in C++ (measured against the accepted examples 6 and 7: every band within 2-4 dB), voices, panel, light, presets, tests. PR from branch `plugin` with the labels `test` + `hold`: a Windows version to listen to. Not tried: a real DAW, Mac.
+**State 28.12.2026:** the plugin is built: engine in C++ (measured against the accepted examples 6 and 7: every band within 2-4 dB), voices, panel, light, presets, tests. PR from branch `plugin` with the labels `test` + `hold`: a Windows version to listen to. The owner has it (folder GAENSEHAUT on his desktop) and listening example 8, the first out of the plugin (notes of example 6). Windows: pluginval green, 13.5 ms a picture at 100 %. Not tried: a real DAW, Mac.
 **Next:** 1. the owner's word on the test version, 2. independent check (skill plugin-pruefer), 3. only after his "raus": labels off, release 1.0 (`[major]` stands in CHANGES.md), manual page, homepage card, Discord text in the queue.
 
 **Code map:** `dsp/voices.h` (bank, seats, mouth filters), `singer.h` (one person), `choir.h` (staffing, RISE, loudness), `follow.h` + `scales.h` (CHORALE / RITUAL / CANON), `church.h`, `guard.h`. `src/`: `PluginProcessor` / `PluginEditor`, `Light.h`, `Places.h` (made by `tools/design/assets.py`), `TipsText.h`, `ManualText.h`.
 **Behaviour:** 73 singers at CROWD 70, 103 at most (15 / 22 % of one core at 2.1 GHz). KEY starts on AUTO: the choir finds the key while you play and the keys stay normal; with a KEY chosen the white keys are the scale. RISE is a big control BY HAND, with AS I PLAY it says how far it may go; the mod wheel lifts it.
-**Test:** `cmake -B build -G Ninja -DGA_TOOLS=ON -DGA_JUCE_DIR=...`, target `ga_test`, `xvfb-run -a ga_test shots` (also pictures, zooms included). `ga_test OUT.wav play PRESET EVENTS SECONDS` renders. `tools/voices/cmp.py` compares with a reference, `even.py` levels the keys, `pack.py` makes `res/voices` out of the banks. `StandardTest` with `-DSWTD_STANDARD=ON`.
+**Test:** `cmake -B build -G Ninja -DGA_TOOLS=ON -DGA_JUCE_DIR=...`, target `ga_test`, `xvfb-run -a ga_test shots` (also pictures, zooms included), `ga_test torture SECONDS SEED` moves everything like a host. `ga_test OUT.wav play PRESET EVENTS SECONDS` renders. `tools/voices/cmp.py` compares with a reference, `even.py` levels the keys, `pack.py` makes `res/voices` out of the banks. `StandardTest` with `-DSWTD_STANDARD=ON`.
 **Pictures:** push to `art/...` renders the panel in shares (Blender), then `assets.py` makes `res/gui`. Push to `paint/...` measures the paint time on Windows (goal below 16 ms).
 
 **Wishes of the owner**
