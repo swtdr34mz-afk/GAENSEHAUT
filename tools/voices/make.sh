@@ -1,5 +1,5 @@
 #!/bin/sh
-# From VocalSet11.zip to the banks the choir sings with. Run in a work folder that holds the scripts of this folder and VocalSet11.zip. About 10 minutes on two cores.
+# From VocalSet11.zip to the banks the choir sings with. Run in a work folder that holds the scripts of this folder and VocalSet11.zip. About 20 minutes on two cores (28.12.2026: gives the same banks as the ones used for the examples).
 # needs: pip install numpy scipy numba soundfile
 set -e
 python3 - <<'P'

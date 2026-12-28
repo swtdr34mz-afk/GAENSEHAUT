@@ -20,4 +20,5 @@
 - Compact bass: one man of every low line carries everything below 150 Hz, straight, in the middle (`GROUND`, `share`); the others sing above it. `carpet` keeps that ground equally strong on every key; in the plugin better per key, like the pipes of HEILANDZACK (`Church::answer`).
 - Church: `nave.cpp` runs the late sound of HEILANDZACK's BREATH (its `dsp` copied to `hzdsp`, delays moving a little faster: `.50f + .093f * i`), straight and first walls come from `Gallery`: nine places, each with its own first reflections. One pair of fixed reflections for all made standing lines on one side only (1754 Hz on the right).
 - Balance: a swell of 13 dB against an organ of steady strength was far too much. The choir now lies 0 dB (start) to 3 dB (end) above BREATH, felt loudness (`church.py`, `want`). So AUFSTIEG must grow by voices, mouths and register, hardly by loudness: about 3 dB from the first man to the full choir.
-- `make.sh` builds all banks from `VocalSet11.zip` (it lies on the owner's computer, folder GAENSEHAUT on the desktop).
+- `make.sh` (tested, about 20 minutes) builds all banks from `VocalSet11.zip` (it lies on the owner's computer, folder GAENSEHAUT on the desktop).
+- RITUAL needs short tones from men and women: not in the banks yet. Source to try: the takes `fast_forte` and `fast_piano` of VocalSet.
