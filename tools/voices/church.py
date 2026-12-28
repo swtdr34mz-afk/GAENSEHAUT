@@ -22,8 +22,17 @@ if __name__=='__main__':
     print('organ end   ',bands(e(org,.5,7.2,8.8)),'steady %.1f'%steady(e(org,.5,7.2,8.8),50,160));print('choir end   ',bands(e(ch,T0,7.2,8.8)),'steady %.1f'%steady(e(ch,T0,7.2,8.8),50,160));print('choir bar 6 ',bands(e(ch,T0,6.1,6.9)));print('choir start ',bands(e(ch,T0,.3,2)));
     for b_ in range(8): print('   bar',b_+1,bands(e(ch,T0,b_+.2,b_+.95))[:8],end=' ')
     print();print('single D2   ',bands(ch[int(5.6*SR):int(7.2*SR)]),'steady %.1f'%steady(ch[int(5.5*SR):int(7.3*SR)],50,160))
+    # how loud each bar feels, choir against organ
+    from scipy.signal import butter,sosfiltfilt,fftconvolve
+    def feel(x):
+        y=sosfiltfilt(butter(1,90,'high',fs=SR,output='sos'),x,axis=0);y=y+.58*sosfiltfilt(butter(1,1500,'high',fs=SR,output='sos'),y,axis=0);return lambda t0:np.array([10*np.log10((y[int((t0+(b+.12)*BAR)*SR):int((t0+(b+.97)*BAR)*SR)]**2).mean()) for b in range(9)])
+    ORG=.80;o_=feel(org*ORG)(.5);c_=feel(ch)(T0);print('choir over organ, before',(c_-o_).round(1))
+    want=np.interp(np.arange(9),[0,2,4,7,8],[.5,.8,1.5,3.,2.5])      # sits on the organ all the time and still grows
+    gain=want-(c_-o_);tt=np.arange(len(ch))/SR;w=np.hanning(int(1.6*SR));w/=w.sum()
+    G=np.interp(tt,np.r_[0,T0-1.2,T0+(np.arange(9)+.5)*BAR],np.r_[gain[0]-3.,gain[0]-3.,gain]);G=fftconvolve(np.pad(G,len(w),'edge'),w,'same')[len(w):-len(w)];ch=ch*10**(G[:,None]/20)
+    print('choir over organ, now   ',(feel(ch)(T0)-o_).round(1));print('choir alone per bar',feel(ch)(T0).round(1))
     lead=T0-.5;second=END+3.2;n=int((second+9*BAR+4.6)*SR);o=np.zeros((n,2));m=min(n,len(ch));o[:int(END*SR)+int(3.*SR)]+=ch[:int(END*SR)+int(3.*SR)]*np.r_[np.ones(int(END*SR)+int(1.*SR)),np.cos(np.linspace(0,np.pi/2,int(3.*SR)-int(1.*SR)))][:,None]
-    s=ch[int(T0*SR)-int(.4*SR):];s=s*np.r_[np.linspace(0,1,int(.35*SR))**2,np.ones(len(s)-int(.35*SR))][:,None];p=int((second-.4)*SR);q=min(len(s),n-p);o[p:p+q]+=s[:q];p=int((second-.5)*SR);q=min(len(org),n-p);t=np.arange(q)/SR;o[p:p+q]+=org[:q]*.80
+    s=ch[int(T0*SR)-int(.4*SR):];s=s*np.r_[np.linspace(0,1,int(.35*SR))**2,np.ones(len(s)-int(.35*SR))][:,None];p=int((second-.4)*SR);q=min(len(s),n-p);o[p:p+q]+=s[:q];p=int((second-.5)*SR);q=min(len(org),n-p);t=np.arange(q)/SR;o[p:p+q]+=org[:q]*ORG
     from scipy.signal import butter,sosfiltfilt
     o=sosfiltfilt(butter(1,25,'high',fs=SR,output='sos'),o,axis=0)
     ref=abs(o).max();e_=np.sqrt(np.convolve((o**2).mean(1),np.ones(19200)/19200,'same'))/ref;g=np.minimum(1,(.10/np.maximum(e_,1e-4))**.35);g=np.convolve(np.pad(g,9600,'edge'),np.ones(19201)/19201,'valid');o=o/ref*g[:,None];o=o/abs(o).max()*10**(-1.5/20);k=int(2.5*SR);o[-k:]*=np.cos(np.linspace(0,np.pi/2,k))[:,None]**2
