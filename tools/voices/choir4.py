@@ -3,7 +3,10 @@ import pickle,numpy as np,numba as nb
 from scipy.signal import fftconvolve,butter,sosfilt
 from bank import SR,HF,TAB,minphase,curve
 from choir import BY,SOFT,LOUD,smo,slow,shift,hall as _h
-for _f in('bankbm.pkl','bankbf.pkl'):
+from choir import O as _O
+_Z={(o['p'],o['a']):o['z'] for f in('bank_c.pkl','bankf_c.pkl') for o in pickle.load(open(f,'rb'))}
+for o in _O: o['z']=_Z[o['p'],o['a']]
+for _f in('bankbm_c.pkl','bankbf_c.pkl'):
     for o in pickle.load(open(_f,'rb')): o['n']=o['e']-10*np.log10((10**(o['e']/10)).sum());BY[o['s']].append(o)
 MOV=pickle.load(open('moves.pkl','rb'))
 @nb.njit(cache=True,fastmath=True)
@@ -39,8 +42,8 @@ def mouth(s,v,d,k,rng):
     w=np.array([np.exp(-abs(o['k']-k)/(1.8 if d<2 else 3.))*(1. if cl(o)==d else .004 if d==2 or cl(o)==2 else .10)*(.05+rng.random()**2) for o in q]);w[w<np.sort(w)[-min(3,len(w))]]=0;w/=w.sum()
     return (w[:,None]*np.array([o['n'] for o in q])).sum(0)
 X=np.log2(HF)
-AIR=np.interp(X,np.log2([3400,4600,6000,8500,12000]),[0,4,7,2,1])
-AIRP=np.interp(X,np.log2([3400,4600,6000,8500,12000]),[0,-3,4,6,4])
+AIR=np.interp(X,np.log2([3400,4600,6000,8500,12000]),[0,2,3,-2,-6])
+AIRP=np.interp(X,np.log2([2900,3700,4600,6000,8500,12000]),[0,-5,-7,-4,-5,-9])
 def filters(s,k,size,rng,form):
     F=[];wom=s.startswith('f')
     for d in(0,1,2):
@@ -92,7 +95,7 @@ def person(s,notes,T,open_,dyn,seed,size=0.,late=.024,cents=10.,form=1.,bloom=4.
         z=np.zeros(len(tt));x=out*amp
         if PR.max()>.05:
             fz=440*2**((K-69)/12)/rng.choice((2,3));ph=2*np.pi*np.cumsum(fz*(1+.03*slow(rng,len(tt),.05,1.)))/SR;rub=np.clip(.45+.40*slow(rng,len(tt),.28,1.),0,1.2)*PR*grit;hi=x-sosfilt(butter(1,650,fs=SR,output='sos'),x)
-            x=x+hi*(-.38*rub*(.5+.5*np.cos(ph+.8*slow(rng,len(tt),.02,1.))))+hi*PR*(.07+.11*grit)*slow(rng,len(tt),.0035,1.)
+            x=x+hi*(-.38*rub*(.5+.5*np.cos(ph+.8*slow(rng,len(tt),.02,1.))))
         for e in range(3):
             q9=dy_**1.8;wd=(1-q9,q9*(1-PR),q9*PR)[e]
             for m in range(6):

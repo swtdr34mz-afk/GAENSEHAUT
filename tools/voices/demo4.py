@@ -1,4 +1,4 @@
-from choir3 import *;import soundfile as sf,sys,time
+from choir4 import *;import soundfile as sf,sys,time
 from multiprocessing import Pool
 B=60/70.;BAR=4*B;T0=17.5;END=T0+9*BAR;T=END+4.5
 # part 1: single tones, then bound ones
@@ -64,4 +64,4 @@ if __name__=='__main__':
     with Pool(2) as P:
         for i,y in P.imap_unordered(job,range(len(J))): S.put(y.astype(float),J[i][6],J[i][7],J[i][8])
     print(len(J),'singers',round(time.time()-t0),'s')
-    d,w=S.mix(lambda t:np.where(t<T0-1,.85,.62+.55*rise(t)));k=np.sqrt((d**2).mean()/(w**2).mean());np.savez('/tmp/mix3.npz',d=d.astype(np.float32),w=(w*k).astype(np.float32))
+    d,w=S.mix(lambda t:np.where(t<T0-1,.85,.62+.55*rise(t)));k=np.sqrt((d**2).mean()/(w**2).mean());np.savez('/tmp/mix4.npz',d=d.astype(np.float32),w=(w*k).astype(np.float32))
