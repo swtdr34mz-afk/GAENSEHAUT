@@ -1,7 +1,7 @@
 # HANDOFF - GÄNSEHAUT (epic choir, real singers)
 
-**State 28.12.2026:** example 1 was "has something, but too synthetic". Example 2 (singers rebuilt) is with the owner, no verdict yet. No plugin code, no workflows. Nothing is built before the sound is accepted.
-**Next:** verdict on example 2. If yes: workflows for build and auto-merge on `main` first, then engine in C++, then the panel. First release must be 1.0.
+**State 28.12.2026:** example 1 was "has something, but too synthetic". Example 2 (singers rebuilt): "sounds cool", but the end too artificial, like an oboe; wants throats that press the tone out. Example 3 (pressed voices for the loud end) is with the owner, no verdict yet. No plugin code, no workflows. Nothing is built before the sound is accepted.
+**Next:** verdict on example 3. If yes: workflows for build and auto-merge on `main` first, then engine in C++, then the panel. First release must be 1.0.
 
 **Wishes of the owner**
 - Something special in it: an accompaniment by itself, like the left hand of WINDBEUTEL, and something epic.
@@ -14,3 +14,5 @@
 - `moves.py` takes 4100 real note changes and 300 real beginnings (pitch and strength) from the slow scales.
 - `choir2.py` is the present choir (`choir.py`: only its bank and helpers are still used): every singer keeps the vibrato and unrest of his own recording (`excite` gives it back in step), begins and binds with a real `move`, swells after the beginning, has the mouth of one to three real tones instead of an average. `demo2.py` is example 2, `master.py` mixes and measures.
 - Learnt: made-up vibrato on levelled voices sounds synthetic; "Ah" of a dark choir lies between Oh and Ah (`open` about .6), with a hole at 1.4 kHz; without air above 4 kHz it is dead; left and right must stay related in the highs; everybody breathing at the same bar tears holes.
+- `choir3.py` is the present choir (`demo3.py` = example 3): a third strength of voice, pressed, from the `belt` takes of VocalSet (unpack to `rawb/m`, `rawb/f`; scan and bank as before, accept clearness from 0.78: rough tones are wanted). It comes in above 60 % strength, each singer with his own will to press; vowel opens a little more, the false folds rub along at half or a third of the pitch, uneven (`rough.py` keeps it near the range of the real singers).
+- Learnt: humps at 1 and 2.8 kHz with a hole between them sound like an oboe; pressed voices fill the hole at 1.4 kHz.
