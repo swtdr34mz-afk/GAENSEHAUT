@@ -1,6 +1,6 @@
 # HANDOFF - GÄNSEHAUT (epic choir, real singers)
 
-**State 29.12.2026:** released on his word ("ok kann so raus"). Order of the day: PR 1 merges itself when Windows, Linux and Mac are green, 1.0 follows, then card and manual (homepage PR 485, label `after-release`) and the news on Discord by themselves. RITUAL was rejected and stays out (too fast; "church is epic and slow"). Checked by an independent agent on 29.12.; not tried: a real DAW by us, Mac by ear.
+**State 29.12.2026:** version 1.0 is out (Windows, Mac, Linux). Card, manual (homepage PR 485) and the news on Discord follow by themselves. RITUAL was rejected and stays out (too fast; "church is epic and slow"). Not tried: a real DAW by us, Mac by ear.
 **Open:** nothing. Left as they are: the welcome card's look and preset changes without automation gestures are the same in all plugins (shared); the knobs' metal is nearly alike (accepted panel).
 **Next:** what users report.
 
