@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fix: when a DAW resets all controllers (CC 121) the sustain pedal is up again, no note stays held. <!-- no-announce -->
 
 ## 1.0
 - GÄNSEHAUT: an epic choir of real singers, up to 103 of them, from a few men humming to everybody at once
