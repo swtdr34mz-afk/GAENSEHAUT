@@ -69,7 +69,9 @@ void ChoirProcessor::handle(const juce::MidiMessage &m)
     else if (m.isNoteOff()) { auto &h = held[m.getNoteNumber()]; if (!h.down) return; if (pedal) { h.down = false; h.waits = true; } else lift(m.getNoteNumber()); }
     else if (m.isAllSoundOff()) silence();
     else if (m.isAllNotesOff()) { for (int n = 0; n < 128; n++) if (held[n].down || held[n].waits) lift(n); if (made) choir->allOff(); }
-    else if (m.isController()) { const float x = (float)m.getControllerValue() / 127.f; switch (m.getControllerNumber()) { case 1: if (made) choir->wheel = x; wheelShown = x; break; case 2: cc2 = x; break; case 11: cc11 = x; break; case 64: pedal = x >= .5f; if (!pedal) for (int n = 0; n < 128; n++) if (held[n].waits) lift(n); break; default: break; } }
+    else if (m.isController()) { const float x = (float)m.getControllerValue() / 127.f; switch (m.getControllerNumber()) { case 1: if (made) choir->wheel = x; wheelShown = x; break; case 2: cc2 = x; break; case 11: cc11 = x; break; case 64: pedal = x >= .5f; if (!pedal) for (int n = 0; n < 128; n++) if (held[n].waits) lift(n); break;
+        case 121: if (own) { if (made) choir->bend[ch] = choir->push[ch] = 0; break; } pedal = false; for (int n = 0; n < 128; n++) if (held[n].waits) lift(n); wheelShown = 0; cc2 = cc11 = 1; if (made) choir->wheel = choir->bendAll = choir->pushAll = 0; break;      /* all controllers back: the pedal is up, the wheel down */
+        default: break; } }
     else if (made) {
         if (m.isPitchWheel()) { const float x = (float)(m.getPitchWheelValue() - 8192) / 8192.f; if (own) choir->bend[ch] = 48 * x; else choir->bendAll = 2 * x; }
         else if (m.isChannelPressure()) { const float x = (float)m.getChannelPressureValue() / 127.f; if (own) choir->push[ch] = x; else choir->pushAll = x; }
