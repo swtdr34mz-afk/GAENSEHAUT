@@ -1,7 +1,8 @@
 # HANDOFF - GÄNSEHAUT (epic choir, real singers)
 
-**State 29.12.2026:** the plugin is built (engine measured against the accepted examples 6 and 7), PR 1 from branch `plugin`, labels `test` + `hold`. After his first test: CHORALE good; RITUAL rejected (too fast, like a pirate song, sounded like violins; "church is epic and slow") and removed; the old CANON was none. New and waiting for his ear: longer CHORALE rounds, GOSPEL, a real CANON, an Amen at the end (test version 2, listening example 9). Windows: 13.5 ms a picture at 100 %. Not tried: a real DAW by us, Mac.
-**Next:** 1. the owner's word on the test version, 2. independent check (skill plugin-pruefer), 3. only after his "raus": labels off, release 1.0 (`[major]` stands in CHANGES.md), manual page, homepage card, Discord text in the queue.
+**State 29.12.2026:** released on his word ("ok kann so raus"). Order of the day: PR 1 merges itself when Windows, Linux and Mac are green, 1.0 follows, then card and manual (homepage PR 485, label `after-release`) and the news on Discord by themselves. RITUAL was rejected and stays out (too fast; "church is epic and slow"). Checked by an independent agent on 29.12.; not tried: a real DAW by us, Mac by ear.
+**Open:** nothing. Left as they are: the welcome card's look and preset changes without automation gestures are the same in all plugins (shared); the knobs' metal is nearly alike (accepted panel).
+**Next:** what users report.
 
 **Code map:** `dsp/voices.h` (bank, seats, mouth filters), `singer.h` (one person), `choir.h` (staffing, RISE, loudness), `follow.h` (when) + `rounds.h` (which chords, readable text) + `scales.h`, `church.h`, `guard.h`. `src/`: `PluginProcessor` / `PluginEditor`, `Light.h`, `Places.h` (made by `tools/design/assets.py`), `TipsText.h`, `ManualText.h`.
 **Behaviour:** 73 singers at CROWD 70, 103 at most (15 / 22 % of one core at 2.1 GHz). KEY starts on AUTO: the choir finds the key while you play and the keys stay normal; with a KEY chosen the white keys are the scale. RISE is a big control BY HAND, with AS I PLAY it says how far it may go; the mod wheel lifts it.

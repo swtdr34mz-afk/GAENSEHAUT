@@ -69,6 +69,7 @@ public:
     int whole(int p) const { return juce::roundToInt(value(p)); }
     void sound(const float *v);                          /* a whole sound: everything that is `ofTheSound` */
     /* for the picture */
+    std::atomic<float> wheelShown { 0 };                 /* the mod wheel, it lifts the rise */
     float risen() const { return riseShown.load(); }     /* where the rise is now, 0..1 */
     float light() const { return lightShown.load(); }    /* 0: a part of the choir, 1: women and men, 2: all together */
     float loud() const { return loudShown.load(); }

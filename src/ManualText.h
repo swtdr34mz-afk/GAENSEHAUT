@@ -13,7 +13,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "GOSPEL", "Slow and wide: sevenths, tones held over, the big lift before home." },
     { 'R', "CANON", "Others sing your melody again while you go on: the women two chords after you, more men after four. The ground below comes round every four chords, so your tune fits over itself. Keep to a steady time, and leave a long tone or a rest now and then." },
     { 'R', "CHORDS", "Three rounds to choose from, for each of them." },
-    { 'P', "Hold three keys or more, and you are the conductor: the choir sings your chord, with your lowest key in the bass. When you stop playing, it sings its Amen and stops too. OFF: you hear only what you play.", "" },
+    { 'P', "In CHORALE and GOSPEL, hold three keys or more and you are the conductor: the choir sings your chord, with your lowest key in the bass. When you stop playing, it sings its Amen and stops too. OFF: you hear only what you play.", "" },
     { 'H', "KEY and SCALE", "" },
     { 'P', "Choose a KEY, and the white keys play its scale. Middle C is the root, whatever the key, and the chords are right from the first tone. With KEY on AUTO every key sounds as itself, and the choir listens for your key.", "" },
     { 'H', "Your hands", "" },

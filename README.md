@@ -1,6 +1,6 @@
 # GÄNSEHAUT
 
-A dark, epic choir you can play with one hand. Up to a hundred people out of real singers' voices, every one of them with a mouth that opens from humming to a wide Ah. Play a melody, and RISE lets the choir grow with you: a few men first, then the deep ones, the women, everybody. FOLLOW sings long chords, a ritual or a canon under it.
+A dark, epic choir you can play with one hand. Up to a hundred people out of real singers' voices, every one of them with a mouth that opens from humming to a wide Ah. Play a melody, and RISE lets the choir grow with you: a few men first, then the deep ones, the women, everybody. FOLLOW sings a chorale, slow gospel or a canon with it.
 
 ![The panel](docs/panel.jpg)
 

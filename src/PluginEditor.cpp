@@ -119,7 +119,7 @@ void Rose::make(float v)
 }
 void Rose::step(float dt)
 {
-    auto &p = panel.proc; const bool hand = p.whole(HOW) == 0 || open || juce::Time::getMillisecondCounterHiRes() - touched < 1400; const float to = hand ? p.value(RISE) : p.risen(); now += (to - now) * juce::jmin(1.f, dt * (hand ? 22.f : 7.f)); if (std::abs(to - now) < .0015f) now = to;
+    auto &p = panel.proc; const bool hand = p.whole(HOW) == 0 || open || juce::Time::getMillisecondCounterHiRes() - touched < 1400; const bool held = open || juce::Time::getMillisecondCounterHiRes() - touched < 1400; const float to = !hand ? p.risen() : p.whole(HOW) == 0 && !held ? juce::jmax(p.value(RISE), p.wheelShown.load()) : p.value(RISE); now += (to - now) * juce::jmin(1.f, dt * (hand ? 22.f : 7.f)); if (std::abs(to - now) < .0015f) now = to;
     const bool l = p.midiLearn.isLearning(p.param(RISE)->getParameterIndex()); if (std::abs(now - shown) > .003f || (now == to && shown != to)) { make(now); repaint(); } else if (l != learning) repaint(); learning = l;
 }
 void Rose::paint(juce::Graphics &g)
@@ -157,8 +157,8 @@ void Stone::mouseDown(const juce::MouseEvent &e)
 Slot::Slot(Panel &p, int pr, const float *b) : param(pr), panel(p) { setBounds((int)b[0], (int)b[2] - 18, (int)(b[1] - b[0]), 36); setMouseCursor(juce::MouseCursor::PointingHandCursor); setTitle(DEF[pr].name); }
 juce::String Slot::text() const
 {
-    if (param == KIND || panel.proc.whole(KEY) > 0) return shownAs(param, panel.proc.value(param));
-    const int h = panel.proc.whole(FOLLOW) != F_OFF ? panel.proc.heardKey() : -1; return h < 0 ? juce::String("AUTO") : juce::String(toneName(h)) + (h >= 12 ? "m" : "");
+    const int h = panel.proc.whole(KEY) == 0 && panel.proc.whole(FOLLOW) != F_OFF ? panel.proc.heardKey() : -1; if (param == KIND && h >= 0) return shownAs(KIND, (float)(h >= 12 ? scales::MINOR : scales::MAJOR));      /* what FOLLOW sings in, not what waits */
+    if (param == KIND || panel.proc.whole(KEY) > 0) return shownAs(param, panel.proc.value(param)); return h < 0 ? juce::String("AUTO") : juce::String(toneName(h)) + (h >= 12 ? "m" : "");
 }
 float Slot::level() const { return param == KIND ? panel.proc.whole(KEY) == 0 ? .40f : 1.f : panel.proc.whole(KEY) == 0 && text() != "AUTO" ? .62f : 1.f; }      /* without a key the scale waits; what is only heard is dimmer than what is chosen */
 void Slot::step() { if (auto t = text(); t != seen || std::abs(level() - lit) > .01f) { seen = t; lit = level(); repaint(); } else if (panel.proc.midiLearn.isLearning(panel.proc.param(param)->getParameterIndex())) repaint(); }
@@ -174,7 +174,7 @@ void Slot::mouseDown(const juce::MouseEvent &e)
     juce::PopupMenu m; const int now = panel.proc.whole(param), n = (int)DEF[param].hi; for (int i = 0; i <= n; i++) { m.addItem(i + 1, param == KEY && i == 0 ? juce::String("Auto: every key as it is, the choir listens") : shownAs(param, (float)i), true, i == now); if (param == KEY && i == 0) m.addSeparator(); }
     juce::Component::SafePointer<Slot> me(this); m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this), [me](int r) { if (me == nullptr || r < 1) return; if (me->param == KIND) me->panel.chooseScale(r - 1); else me->panel.choose(KEY, r - 1); });
 }
-void Slot::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) { const int d = swtd::wheelSteps(this, w), n = (int)DEF[param].hi + 1; if (d != 0) panel.choose(param, ((panel.proc.whole(param) - d) % n + n) % n); }
+void Slot::mouseWheelMove(const juce::MouseEvent &, const juce::MouseWheelDetails &w) { const int d = swtd::wheelSteps(this, w), n = (int)DEF[param].hi + 1; if (d == 0) return; const int to = ((panel.proc.whole(param) - d) % n + n) % n; if (param == KIND) panel.chooseScale(to); else panel.choose(param, to); }
 
 /* ---- the picture */
 constexpr double NATIVE = 1.0;      /* the choir is painted 1500 wide: more pixels than that it does not have */
@@ -209,7 +209,7 @@ Panel::Panel(ChoirProcessor &p) : proc(p), scene(*this), rose(*this), key(*this,
     setSize(W, H); setOpaque(true); { const auto m = pics::data("yeseva_ttf"); face = juce::Typeface::createSystemTypefaceFor(m.getData(), m.getSize()); }
     addAndMakeVisible(scene); addAndMakeVisible(rose); for (int i = 0; i < 10; i++) { auto *c = controls.add(new Control(*this, i, rowK[i])); c->setBounds(juce::roundToInt(KNOB_X[i]) - Control::SIDE / 2, KNOB_Y - Control::SIDE / 2, Control::SIDE, Control::SIDE); addAndMakeVisible(c); }
     for (auto &w : WORD) addAndMakeVisible(words.add(new Word(*this, w))); for (auto &w : LAMP) addAndMakeVisible(stones.add(new Stone(*this, w))); addAndMakeVisible(key); addAndMakeVisible(kind);
-    help.withZoom().withManual(kManual, "GAENSEHAUT"); help.setBounds(240 - 14, 644 - 14, 28, 28); addAndMakeVisible(help); kofi.setBounds(276 - 14, 644 - 14, 28, 28); addAndMakeVisible(kofi);
+    help.withZoom().withManual(kManual, "GAENSEHAUT"); help.setBounds(246 - 14, 644 - 14, 28, 28); addAndMakeVisible(help); kofi.setBounds(282 - 14, 644 - 14, 28, 28); addAndMakeVisible(kofi);
     entry.setBounds(NAME.reduced(2, 7)); entry.setFont(font(17)); entry.setJustification(juce::Justification::centred); entry.setInputRestrictions(24); entry.setSelectAllWhenFocused(true); entry.setTextToShowWhenEmpty("NAME", AMBER.withAlpha(0.4f));
     entry.setColour(juce::TextEditor::backgroundColourId, Colour(0xff120a04)); entry.setColour(juce::TextEditor::outlineColourId, AMBER.withAlpha(0.5f)); entry.setColour(juce::TextEditor::focusedOutlineColourId, AMBER); entry.setColour(juce::TextEditor::textColourId, HOT); entry.setColour(juce::TextEditor::highlightColourId, AMBER.withAlpha(0.35f)); entry.setColour(juce::TextEditor::highlightedTextColourId, juce::Colours::white);
     entry.onReturnKey = [this] { done(true); }; entry.onEscapeKey = [this] { done(false); }; addChildComponent(entry); entry.toFront(false);
@@ -359,7 +359,7 @@ ChoirEditor::ChoirEditor(ChoirProcessor &p) : AudioProcessorEditor(p), panel(p),
     values = std::make_unique<swtd::ValueEntry>(this, *tips);
     welcome::firstRun("GAENSEHAUT", false);
     if (welcome::pending("GAENSEHAUT")) {
-        welcome::Card::Info i; i.plugin = "GAENSEHAUT"; i.title = "GAENSEHAUT"; i.signature = { "LAST AMEN", "BEFORE DAWN", "CRYPT MONKS" }; i.glow = AMBER;
+        welcome::Card::Info i; i.plugin = "GAENSEHAUT"; i.title = juce::String::fromUTF8("G\xc3\x84NSEHAUT"); i.signature = { "LAST AMEN", "BEFORE DAWN", "CRYPT MONKS" }; i.glow = AMBER;
         card = std::make_unique<welcome::Card>(i); card->onClose = [me = juce::Component::SafePointer<ChoirEditor>(this)] { if (me != nullptr) me->card.reset(); }; addAndMakeVisible(*card); card->setBounds(getLocalBounds());
     }
 }
