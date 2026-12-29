@@ -10,7 +10,7 @@
 
 namespace gp {
 enum Param { MEN, WOMEN, CROWD, MOUTH, PRESS, SWELL, LIFE, NAVE, SIZE, VOL, RISE, FOLLOW, HOW, OCT, TONES, LEGATO, SONG, LEVEL, MPE, KEY, KIND, NPARAM };
-enum { F_OFF, F_CHORALE, F_RITUAL, F_CANON };
+enum { F_OFF, F_CHORALE, F_GOSPEL, F_CANON };
 inline bool isSwitch(int p) { return p == LEGATO || p == MPE; }
 inline bool isChoice(int p) { return p >= FOLLOW; }
 inline bool ofTheSound(int p) { return p != VOL && p < SONG; }      /* the volume, the key, the round of chords and MPE belong to the piece, not to the sound */
@@ -29,8 +29,8 @@ inline const std::vector<Preset> &presets()
 {
     static const std::vector<Preset> p {
         { "INIT", {} },
-        /* the short tones: men in 3-3-2 like a drum, whoever plays sings long above it */
-        { "RITUAL FIRE", { { FOLLOW, F_RITUAL }, { MOUTH, .70f }, { PRESS, .52f }, { NAVE, .52f }, { SIZE, .66f }, { LIFE, .56f } } },
+        /* slow and wide: everybody, open mouths, a big church */
+        { "LAST AMEN", { { FOLLOW, F_GOSPEL }, { WOMEN, .66f }, { MOUTH, .72f }, { PRESS, .42f }, { SWELL, .55f }, { LIFE, .56f }, { NAVE, .68f }, { SIZE, .80f } } },
         /* chords, slow, mouths almost closed: everybody at once, but as if far behind the altar */
         { "BEFORE DAWN", { { FOLLOW, F_OFF }, { HOW, 0 }, { RISE, .62f }, { MEN, .70f }, { WOMEN, .74f }, { MOUTH, .30f }, { PRESS, .10f }, { SWELL, .80f }, { LIFE, .60f }, { NAVE, .82f }, { SIZE, .86f }, { LEGATO, 0 } } },
         /* only the deep ones, an octave lower: bass lines */

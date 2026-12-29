@@ -359,7 +359,7 @@ ChoirEditor::ChoirEditor(ChoirProcessor &p) : AudioProcessorEditor(p), panel(p),
     values = std::make_unique<swtd::ValueEntry>(this, *tips);
     welcome::firstRun("GAENSEHAUT", false);
     if (welcome::pending("GAENSEHAUT")) {
-        welcome::Card::Info i; i.plugin = "GAENSEHAUT"; i.title = "GAENSEHAUT"; i.signature = { "RITUAL FIRE", "BEFORE DAWN", "CRYPT MONKS" }; i.glow = AMBER;
+        welcome::Card::Info i; i.plugin = "GAENSEHAUT"; i.title = "GAENSEHAUT"; i.signature = { "LAST AMEN", "BEFORE DAWN", "CRYPT MONKS" }; i.glow = AMBER;
         card = std::make_unique<welcome::Card>(i); card->onClose = [me = juce::Component::SafePointer<ChoirEditor>(this)] { if (me != nullptr) me->card.reset(); }; addAndMakeVisible(*card); card->setBounds(getLocalBounds());
     }
 }

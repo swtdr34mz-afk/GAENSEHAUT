@@ -67,7 +67,7 @@ for s,x0,x1 in SECT:
     for u,v in((x0-34,a_-14),(b_+14,x1+34)): d.line((u*S,(SY-5-Y0)*S,v*S,(SY-5-Y0)*S),fill=230,width=int(1.0*S));q=u if u<a_ else v;d.polygon([((q-3)*S,(SY-5-Y0)*S),(q*S,(SY-8-Y0)*S),((q+3)*S,(SY-5-Y0)*S),(q*S,(SY-2-Y0)*S)],fill=230)
 for x,(n_,v) in zip(KX,KNOBS): text(n_,x,LY,15.5)
 text('RISE',ROSE[0]+1.5,ROSE[1]+RO+20,14.5,3.2);text('KEY',347,HY+5.5,14.5,anchor='r');text('SCALE',489,HY+5.5,14.5,anchor='r')
-row(R1,58,570,[('FOLLOW','head'),('OFF',''),('CHORALE',''),('RITUAL','on'),('CANON','')])
+row(R1,58,570,[('FOLLOW','head'),('OFF',''),('CHORALE',''),('GOSPEL','on'),('CANON','')])
 row(R1,930,1442,[('CHORDS','head'),('1','on'),('2',''),('3',''),('LEVEL','head'),('SOFT',''),('MEDIUM','on'),('LOUD','')])
 row(R2,58,570,[('RISE','head'),('BY HAND','on'),('AS I PLAY',''),('OCTAVE','head'),('0','on'),('-1','')])
 row(R2,930,1442,[('TONES','head'),('LONG','on'),('SHORT',''),('LEGATO','led1'),('MPE','led0')])

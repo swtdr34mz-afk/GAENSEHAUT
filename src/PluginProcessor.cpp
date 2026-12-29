@@ -10,7 +10,7 @@ juce::String gp::shownAs(int p, float v)
 {
     const int i = juce::roundToInt(v); auto of = [i](std::initializer_list<const char *> n) { return juce::String(*(n.begin() + juce::jlimit(0, (int)n.size() - 1, i))); };
     switch (p) {
-        case FOLLOW: return of({ "OFF", "CHORALE", "RITUAL", "CANON" }); case HOW: return of({ "BY HAND", "AS I PLAY" }); case OCT: return of({ "0", "-1" }); case TONES: return of({ "LONG", "SHORT" }); case LEGATO: case MPE: return of({ "OFF", "ON" });
+        case FOLLOW: return of({ "OFF", "CHORALE", "GOSPEL", "CANON" }); case HOW: return of({ "BY HAND", "AS I PLAY" }); case OCT: return of({ "0", "-1" }); case TONES: return of({ "LONG", "SHORT" }); case LEGATO: case MPE: return of({ "OFF", "ON" });
         case SONG: return of({ "1", "2", "3" }); case LEVEL: return of({ "SOFT", "MEDIUM", "LOUD" }); case KEY: return i <= 0 ? "AUTO" : toneName(i - 1); case KIND: return scales::SCALES[juce::jlimit(0, scales::NSCALES - 1, i)].name;
         case VOL: return (v > .05f ? "+" : "") + juce::String(v, 1) + " dB"; default: return juce::String(juce::roundToInt(v * 100)); }
 }

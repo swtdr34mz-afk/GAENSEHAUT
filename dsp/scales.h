@@ -5,8 +5,6 @@
 namespace scales
 {
 enum { OFF, WHITE, BLACK };
-enum { MAJ, MIN, DOM };
-struct Chord { int root, kind; };
 struct Scale { const char *name; int st[7]; int five[5]; };
 static const Scale SCALES[] = {
     {"MINOR",    {0, 2, 3, 5, 7, 8, 10}, {0, 3, 5, 7, 10}},
@@ -18,17 +16,7 @@ static const Scale SCALES[] = {
     {"GYPSY",    {0, 2, 3, 6, 7, 8, 11}, {0, 3, 6, 7, 11}},
 };
 constexpr int NSCALES = (int)(sizeof(SCALES) / sizeof(SCALES[0])), MINOR = 0, MAJOR = 2;
-/* what the choir sings under the melody: eight chords, the last one is home again (RITUAL ends on the way home: the next round, or the last stroke, is home). By the step of the scale: 1 to 7, 5 is the dominant */
-constexpr int SONGS = 3, LONG = 8;
-static const char *const MINORS[2][SONGS] = {{"16371451", "14736451", "17654151"}, {"11111645", "11664451", "11337751"}};      /* CHORALE: the sad one of the accepted example; the falling fifths; down the stairs. RITUAL: the accepted example; two that move */
-static const char *const MAJORS[2][SONGS] = {{"15641451", "16251451", "13456451"}, {"11111645", "11445511", "11664451"}};
-static const char *const OTHERS[4][SONGS] = {{"11447711", "14153451", "17413751"}, {"11227211", "14216421", "13214721"}, {"11227211", "14214721", "12714721"}, {"11556511", "16516151", "15651651"}};      /* dorian, phrygian, spanish, gypsy */
-inline Chord chord(int scale, int style, int song, int bar)      /* style: 0 CHORALE, 1 RITUAL */
-{
-    const int d = (scale < 2 ? MINORS[style][song] : scale == MAJOR ? MAJORS[style][song] : OTHERS[scale - 3][song])[bar % LONG] - '0';
-    if (scale < 2) { static const Chord C[8] = {{0, MIN}, {0, MIN}, {0, MIN}, {3, MAJ}, {5, MIN}, {7, DOM}, {8, MAJ}, {10, MAJ}}; return scale == 1 && d == 3 ? C[1] : scale == 1 && d == 7 ? C[5] : C[d]; }
-    const int *st = SCALES[scale].st; auto at = [&](int k) { return st[k % 7] + 12 * (k / 7); }; const int r = at(d - 1), third = at(d + 1) - r; return {r % 12, scale == MAJOR && d == 5 ? DOM : third == 4 ? MAJ : MIN};
-}
+constexpr int SONGS = 3;      /* CHORDS 1 to 3 (rounds.h) */
 inline int floorDiv(int a, int b) { return (a >= 0 ? a : a - b + 1) / b; }
 struct Tone { bool on; int key; int step; };      /* the key it sounds as; how many steps of the scale above the root next to middle C */
 inline int home(int root) { return 60 + (root > 6 ? root - 12 : root); }
