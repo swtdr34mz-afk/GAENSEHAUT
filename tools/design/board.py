@@ -133,14 +133,20 @@ def stone(name,v):
     a=N(name);p=a.pos();n=a.noise(4.5,5,p,.6);c=a.mix(a.rng(n,.35,.65),(.055,.008,.002),(.24,.055,.008));a.L(c,a.b.inputs['Base Color']);a.b.inputs['Roughness'].default_value=.06;a.b.inputs['Coat Weight'].default_value=1;a.b.inputs['Coat Roughness'].default_value=.03
     a.L(a.mix(a.rng(n,.35,.65),(.85,.13,.012),(1.,.36,.045)),a.b.inputs['Emission Color']);lw=a.n('ShaderNodeLayerWeight');lw.inputs[0].default_value=.35;a.L(a.math('MULTIPLY',a.rng(lw.outputs[1],0,.9,1.,.10),(.05+.62*v**1.5)),a.b.inputs['Emission Strength']);return a.m
 pe=N('pearl');pe.b.inputs['Base Color'].default_value=(.86,.78,.66,1);pe.b.inputs['Roughness'].default_value=.18;pe.b.inputs['Coat Weight'].default_value=1;pe.b.inputs['Subsurface Weight'].default_value=.25;pe.b.inputs['Subsurface Radius'].default_value=(.03,.02,.015);pe.b.inputs['Emission Color'].default_value=(1,.86,.66,1);pe.b.inputs['Emission Strength'].default_value=.10
-for x,(nm,v) in zip(KX,KNOBS):
-    k=KR/34;ph=rnd.random();lob=lambda u:.5-.5*math.cos(2*math.pi*u*28+ph);prof=[(34,0),(34,3),(32.6,4.6),(30.5,5.2),(30.2,6.2),(31.6,8,1.6),(32.2,11,2.3),(32.0,17,2.3),(31.0,20.4,1.7),(29.2,22.4,.5),(27.6,23),(26.4,22.6),(25.6,20.6),(24.4,19.4),(20.5,18.8),(18.4,19.6),(17.4,21.4),(16.4,22.2),(15.4,21.6),(15.0,18),(1,17)]
-    o=link(lathe([(a*k,b*k,*(q*k for q in r)) for a,b,*r in prof],GOLD if rnd.random()<.6 else OLD,224,lob),None,P(x,KY));s=bpy.data.meshes.new_from_object
-    c=ball(16.2*k,stone('st'+nm,v),40);q=link(c,None,P(x,KY,.175*k));q.scale=(1,1,.58)
-    a=math.radians(135+270*v);link(ball(4.1*k,pe.m),None,P(x+22.6*k*math.cos(a),KY+22.6*k*math.sin(a),.225*k))
-    for i in range(20):                                        # small beads in the groove
-        t=a+2*math.pi*(i+1)/21
-        link(ball(1.35*k,OLD,10),None,P(x+22.6*k*math.cos(t),KY+22.6*k*math.sin(t),.196*k))
+def knobs(value=None):
+    """all ten, at their own places or all at one value; gives back what was made"""
+    rnd=random.Random(3);before=set(sc.collection.objects)
+    for x,(nm,v0) in zip(KX,KNOBS):
+        v=v0 if value is None else value;turn=(135+270*v)/360
+        k=KR/34;ph=rnd.random();lob=lambda u,ph=ph,turn=turn:.5-.5*math.cos(2*math.pi*(u-turn)*28+ph);prof=[(34,0),(34,3),(32.6,4.6),(30.5,5.2),(30.2,6.2),(31.6,8,1.6),(32.2,11,2.3),(32.0,17,2.3),(31.0,20.4,1.7),(29.2,22.4,.5),(27.6,23),(26.4,22.6),(25.6,20.6),(24.4,19.4),(20.5,18.8),(18.4,19.6),(17.4,21.4),(16.4,22.2),(15.4,21.6),(15.0,18),(1,17)]
+        o=link(lathe([(a*k,b*k,*(q*k for q in r)) for a,b,*r in prof],GOLD if rnd.random()<.6 else OLD,224,lob),None,P(x,KY));s=bpy.data.meshes.new_from_object
+        c=ball(16.2*k,stone('st'+nm,v),40);q=link(c,None,P(x,KY,.175*k));q.scale=(1,1,.58)
+        a=math.radians(135+270*v);link(ball(4.1*k,pe.m),None,P(x+22.6*k*math.cos(a),KY+22.6*k*math.sin(a),.225*k))
+        for i in range(20):                                        # small beads in the groove
+            t=a+2*math.pi*(i+1)/21
+            link(ball(1.35*k,OLD,10),None,P(x+22.6*k*math.cos(t),KY+22.6*k*math.sin(t),.196*k))
+    return [o for o in sc.collection.objects if o not in before]
+MODE=os.environ.get("MODE","").split();MADE=knobs(0. if MODE else None)      # MODE: see job.sh
 # the rose
 gl=N('rose');x0,y0=(rx-RG-W/2)/100,((Y0+H)/2-ry-RG)/100;T=dict(x0=x0,y0=y0,w=2*RG/100,h=2*RG/100);co_=gl.tex('g_col.png','sRGB',**T);li=gl.tex('g_lit.png',**T);gl.L(gl.mix(.72,co_,(.004,.004,.006)),gl.b.inputs['Base Color']);gl.b.inputs['Roughness'].default_value=.10;gl.L(co_,gl.b.inputs['Emission Color']);gl.L(gl.math('ADD',gl.math('MULTIPLY',li,1.9),.018),gl.b.inputs['Emission Strength']);gl.L(gl.bump(gl.noise(9,4,gl.pos()),.35,.05),gl.b.inputs['Normal'])
 me=bpy.data.meshes.new('g');me.from_pydata([P(rx+(RG+3)*math.cos(t*math.pi/48),ry-(RG+3)*math.sin(t*math.pi/48),-.10) for t in range(96)],[],[tuple(range(96))]);link(me,gl.m,smooth=False)
@@ -154,7 +160,7 @@ for i in range(12): t=-math.pi/2+i*math.pi/6;link(ball(4.0,pe.m if i%3 else ston
 import json
 for s_,a,b,y,kind in json.load(open('words.json')):
     if kind.startswith('led'):
-        on=kind[-1]=='1';X_=a-13;link(lathe([(6.4,0),(6.2,1.8),(5,2.6),(4,1.6),(3.8,.4)],GOLD,40),None,P(X_,y-5.6));q=link(ball(3.9,stone('l'+s_,.95 if on else .0),20),None,P(X_,y-5.6,.01));q.scale=(1,1,.7)
+        on=kind[-1]=='1' if not MODE else MODE[0]=='lit';X_=a-13;link(lathe([(6.4,0),(6.2,1.8),(5,2.6),(4,1.6),(3.8,.4)],GOLD,40),None,P(X_,y-5.6));q=link(ball(3.9,stone('l'+s_,.95 if on else .0),20),None,P(X_,y-5.6,.01));q.scale=(1,1,.7)
 # light: the window above the choir, warm; a weak cool sky from below left; the picture itself mirrored in the gold
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;nt=w.node_tree;bg=nt.nodes['Background'];e=nt.nodes.new('ShaderNodeTexEnvironment');e.image=img('env.png','sRGB');e.projection='EQUIRECTANGULAR';tc=nt.nodes.new('ShaderNodeTexCoord');mp=nt.nodes.new('ShaderNodeMapping');mp.inputs['Rotation'].default_value=(math.radians(-62),0,0);nt.links.new(tc.outputs['Generated'],mp.inputs[0]);nt.links.new(mp.outputs[0],e.inputs[0]);nt.links.new(e.outputs[0],bg.inputs[0]);bg.inputs[1].default_value=.75
 def area(loc,to,size,power,col,sy=None):
@@ -162,7 +168,18 @@ def area(loc,to,size,power,col,sy=None):
     if sy: l.shape='RECTANGLE';l.size_y=sy
     o=bpy.data.objects.new('a',l);o.location=loc;o.rotation_euler=(Vector(to)-Vector(loc)).to_track_quat('-Z','Y').to_euler();sc.collection.objects.link(o)
 area((0,5.6,4.2),(0,0,0),3.2,330,(1.,.78,.54),1.6);area((-7.5,3.2,3.8),(-3,-.5,0),1.4,90,(1.,.74,.48));area((7.5,3.2,3.8),(3,-.5,0),1.4,90,(1.,.74,.48));area((-4,-6,5),(0,0,0),5,38,(.55,.68,1.))
-B_=os.environ.get('CROP')
-if B_:
-    a,b,c_,d=[float(q) for q in B_.split(',')];R.use_border=True;R.use_crop_to_border=True;R.border_min_x=a/W;R.border_max_x=c_/W;R.border_min_y=1-(d-Y0)/(H-Y0);R.border_max_y=1-(b-Y0)/(H-Y0)
-R.filepath=os.path.abspath(OUT);bpy.ops.render.render(write_still=True)
+from name import name
+name(globals())
+def shot(path,crop=None):
+    R.use_border=R.use_crop_to_border=bool(crop)
+    if crop: a,b,c_,d=crop;R.border_min_x=a/W;R.border_max_x=c_/W;R.border_min_y=1-(d-Y0)/(H-Y0);R.border_max_y=1-(b-Y0)/(H-Y0)
+    R.filepath=os.path.abspath(path);bpy.ops.render.render(write_still=True)
+if not MODE: B_=os.environ.get('CROP');shot(OUT,[float(q) for q in B_.split(',')] if B_ else None)
+elif MODE[0]=='board': shot(OUT+'/board.png')
+elif MODE[0]=='lit': shot(OUT+'/rose1.png',(634,596,866,828));shot(OUT+'/led1.png',(1236,912,1420,948))
+else:      # knobs: eight of the 64 places of their turn, left and right half of the row
+    for i in range(8):
+        n=int(MODE[1])*8+i
+        for o in MADE: bpy.data.objects.remove(o,do_unlink=True)
+        MADE=knobs(n/63);
+        for s,(x0,x1) in enumerate(((42,582),(918,1458))): shot(OUT+'/k%02d%s.png'%(n,'lr'[s]),(x0,KY-50,x1,KY+50))

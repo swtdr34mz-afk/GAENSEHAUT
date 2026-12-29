@@ -1,0 +1,13 @@
+{
+  "swtdCard": 1,
+  "plugin": "GAENSEHAUT",
+  "shelf": "INSTR",
+  "kind": "voice",
+  "tile": { "code": "GNSH", "name": "GAENSEHAUT", "body": "#23100a", "accent": "#ffb02e" },
+  "pitch": "mpe-switch",
+  "tip": {
+    "roles": ["pad", "strings"],
+    "genres": ["weird"],
+    "text": "GAENSEHAUT is a whole choir under one hand. Play a slow melody and let it rise: the men hum first, then the women come in and the sun breaks through."
+  }
+}
