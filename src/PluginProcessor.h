@@ -9,10 +9,10 @@
 #include "SwtdTuning.h"
 
 namespace gp {
-enum Param { MEN, WOMEN, CROWD, MOUTH, PRESS, SWELL, LIFE, NAVE, SIZE, VOL, RISE, FOLLOW, HOW, OCT, TONES, LEGATO, SONG, LEVEL, MPE, KEY, KIND, NPARAM };
+enum Param { MEN, WOMEN, CROWD, MOUTH, PRESS, SWELL, LIFE, NAVE, SIZE, VOL, RISE, FOLLOW, HOW, OCT, TONES, LEGATO, SONG, LEVEL, MPE, KEY, KIND, AUTO, SPLIT, NPARAM };
 enum { F_OFF, F_CHORALE, F_GOSPEL, F_CANON };
 inline bool isSwitch(int p) { return p == LEGATO || p == MPE; }
-inline bool isChoice(int p) { return p >= FOLLOW; }
+inline bool isChoice(int p) { return p >= FOLLOW && p != SPLIT; }
 inline bool ofTheSound(int p) { return p != VOL && p < SONG; }      /* the volume, the key, the round of chords and MPE belong to the piece, not to the sound */
 juce::String shownAs(int param, float value);
 const char *toneName(int k);
@@ -22,7 +22,8 @@ inline const Def DEF[NPARAM] = {
     { "men", "MEN", 0, 1, .80f }, { "women", "WOMEN", 0, 1, .55f }, { "crowd", "CROWD", 0, 1, .70f }, { "mouth", "MOUTH", 0, 1, .62f }, { "press", "PRESS", 0, 1, .36f }, { "swell", "SWELL", 0, 1, .45f }, { "life", "LIFE", 0, 1, .52f },
     { "nave", "NAVE", 0, 1, .60f }, { "size", "SIZE", 0, 1, .72f }, { "vol", "VOLUME", -30, 12, 0 }, { "rise", "RISE", 0, 1, 1 },
     { "follow", "FOLLOW", 0, 3, 1 }, { "how", "RISE MODE", 0, 1, 1 }, { "oct", "OCTAVE", 0, 1, 0 }, { "tones", "TONES", 0, 1, 0 }, { "legato", "LEGATO", 0, 1, 1 },
-    { "song", "CHORDS", 0, 2, 0 }, { "level", "LEVEL", 0, 2, 1 }, { "mpe", "MPE", 0, 1, 0 }, { "key", "KEY", 0, 12, 0 }, { "kind", "SCALE", 0, scales::NSCALES - 1, 0 } };
+    { "song", "CHORDS", 0, 2, 0 }, { "level", "LEVEL", 0, 2, 1 }, { "mpe", "MPE", 0, 1, 0 }, { "key", "KEY", 0, 12, 0 }, { "kind", "SCALE", 0, scales::NSCALES - 1, 0 },
+    { "auto", "CHORDS FROM", 0, 1, 0 }, { "split", "MELODY FROM", 36, 84, 60 } };      /* who gives the chords for FOLLOW: the left hand below the split, or the choir itself */
 struct Set { int p; float v; };
 struct Preset { const char *name; std::vector<Set> set; };      /* what is not named is the start value */
 inline const std::vector<Preset> &presets()
@@ -89,7 +90,7 @@ private:
     void handle(const juce::MidiMessage &); void press(int note, float vel, int ch); void lift(int note); void silence(); void more(); void controls();
     int mapping() const { return value(gp::KEY) < .5f ? scales::OFF : scales::WHITE; }      /* a key has been chosen: the white keys are its scale */
     swtd::Tuning tuning; std::unique_ptr<gh::Choir> choir; bool made = false; gh::Guard guard;
-    struct Held { bool down = false, waits = false; int engine = 0; } held[128];
+    struct Held { bool down = false, waits = false, low = false; int engine = 0; } held[128];
     /* the choir works at 48 kHz; what the host wants is read from its sound with a 32 point filter */
     std::vector<float> ring[2]; juce::int64 wrote = 0; double readAt = 0, stepBy = 1; std::vector<float> sincs; bool same = true, pedal = false; int asleep = 1 << 20;
     float cc2 = 1, cc11 = 1, vol = 1, lightNow = 0; double songPpq = 0;
