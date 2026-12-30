@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] FOLLOW listens to your left hand: keys below C3 give the chords, struck when and how you like (one finger is enough), the right hand sings the melody above them
+
+## 1.3
+- FOLLOW listens to your left hand: keys below C3 give the chords, struck when and how you like (one finger is enough), the right hand sings the melody above them
 - The choir that finds the chords by itself is still there: click the display, WHO GIVES THE CHORDS. Projects saved before keep it
 - Every key is its own tone now, up to C5: high keys used to sing the same as those an octave below
 - Clicks and mouth noises are gone: lip smacks in the recordings, a click with new chords, a gulp when a singer went on to another tone
