@@ -3,8 +3,11 @@
 ## Unreleased
 - [minor] The tones flow into each other again: with LEGATO on, the whole voice slides to the next key together, and nobody stops and starts again. In 1.4 the sound dropped between two tones
 - Small gaps between two keys stay bound, you no longer have to overlap every key
+- Wide leaps sound natural: with overlapping keys they slide quickly and lightly, and if the first key is already up the next tone begins anew, without a slide
 - Steadier loudness from tone to tone, also when playing fast, and velocity makes a smaller difference
 - Going up, the men hand over to the women little by little instead of all at once
+- RISE no longer jumps to 100 % when you switch it to BY HAND: it goes on from where the choir is right now, and each mode remembers its own value. With AS I PLAY the display shows how far it has risen and how far it may go
+- A mod wheel or touch strip that stands high no longer holds RISE at the top: what you moved last counts
 - OCTAVE no longer clicks when it is switched under a held tone
 
 ## 1.4

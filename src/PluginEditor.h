@@ -103,7 +103,7 @@ public:
     void paint(juce::Graphics &) override; void paintOverChildren(juce::Graphics &) override; void mouseDown(const juce::MouseEvent &) override;
     void step(int dir); void askName(); juce::String at(juce::Point<int>) const; juce::String soundName() const { const auto u = proc.userName(); return u.isNotEmpty() ? u : proc.getProgramName(proc.program); }
     void fit(double scale); static std::vector<szoom::Section> sections();
-    void show(int p); void say(const juce::String &t, double ms = 1300); int shownNow() const { return shown; } void choose(int param, int v); void chooseScale(int v); void tick(float dt);
+    int risenSeen = -1; void show(int p); void say(const juce::String &t, double ms = 1300); int shownNow() const { return shown; } void choose(int param, int v); void chooseScale(int v); void tick(float dt);
     juce::Font font(float h, float kern = 0) const { return juce::Font(juce::FontOptions(face)).withPointHeight(h).withExtraKerningFactor(kern); }
     void hotText(juce::Graphics &, const juce::String &, juce::Point<float> middle, float height, float kern, float level, float most = 1e6f) const;      /* writing that glows */
     void write(juce::Graphics &, const juce::String &, juce::Point<float> middle, float height, float kern, float most = 1e6f) const;      /* centred on its capitals */

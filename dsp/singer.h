@@ -15,7 +15,7 @@ struct Wish { float open = .5f, dyn = .6f, bend = 0, push = 0; };
 constexpr float OWN = .5f, WAN = .5f, VIB = .6f, STR = .6f;      /* what is left of everybody's own pitch, wandering, vibrato and strength */
 constexpr float LOOSE = .08f, LOCK = .05f;                       /* so far off the common swing one may be (turns), so many seconds it takes to get back */
 constexpr float TOGETHER = .5f, WOMEN = .53f, ROUGHLY = 9;       /* how much voices add up beyond chance; women beside men, for the first guess of the loudness; the price of an unclean recording */
-constexpr float BLOOM = .30f, QUICK = 1.7f, LETGO = 1.7f, SPEED = .75f, HOLDS = .16f;                         /* the melody: less swelling, a quicker beginning, a longer end; so many seconds a gap between two keys may last and is still bound */
+constexpr float BLOOM = .30f, QUICK = 1.7f, LETGO = 1.7f, SPEED = .75f, HOLDS = .16f, NEAR = 5.5f;                         /* the melody: less swelling, a quicker beginning, a longer end; so many seconds a gap between two keys may last and is still bound; a leap wider than this only slides when the keys overlap */
 constexpr float EAR = .03f, EARS = .10f, HAND = .22f, REF = .009f, CHORD = .53f;      /* the ear for a line and for the chord (seconds), its hand, what it aims at */
 constexpr float SEND = .40f;                                      /* so much of a melody goes into the hall */
 constexpr float AIR1 = 7, AIR2 = 9, AIR3 = 1.5f;                 /* CLEAR: from 1650, 4600 and 330 Hz on */

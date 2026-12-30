@@ -71,6 +71,9 @@ public:
     void sound(const float *v);                          /* a whole sound: everything that is `ofTheSound` */
     /* for the picture */
     std::atomic<float> wheelShown { 0 };                 /* the mod wheel, it lifts the rise */
+    /* RISE means two things: BY HAND where the window stands, AS I PLAY how far it may go. Each keeps its own value; the switch hands over here. To BY HAND it stays where the choir is at this moment, and in silence it takes what the hand had last */
+    float otherRise[2] = { .40f, 1 };
+    float riseFor(int how) { const int was = whole(gp::HOW); if (how == was) return value(gp::RISE); otherRise[was] = value(gp::RISE); return how == 0 && risen() > .12f ? risen() : otherRise[how]; }
     float risen() const { return riseShown.load(); }     /* where the rise is now, 0..1 */
     float light() const { return lightShown.load(); }    /* 0: a part of the choir, 1: women and men, 2: all together */
     float loud() const { return loudShown.load(); }
@@ -95,6 +98,7 @@ private:
     std::vector<float> ring[2]; juce::int64 wrote = 0; double readAt = 0, stepBy = 1; std::vector<float> sincs; bool same = true, pedal = false; int asleep = 1 << 20;
     float cc2 = 1, cc11 = 1, vol = 1, lightNow = 0; double songPpq = 0;
     juce::RangedAudioParameter *params[gp::NPARAM] {}; std::atomic<float> *raw[gp::NPARAM] {};
+    float lastRise = 0; int lastHow = -1;
     std::atomic<float> riseShown { 0 }, lightShown { 0 }, loudShown { 0 }; std::atomic<int> singersShown { 0 }, keyShown { -1 }, chordShown { -1 }, blocks { 0 };
     juce::CriticalSection nameLock; juce::String user;
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ChoirProcessor)
