@@ -57,7 +57,7 @@ struct Tank
     /* the people take their seats; a second or two of work, once for all windows of the plugin */
     template <class Stop> bool people(Stop &&stop)
     {
-        seat.clear(); static const float BAR[7] = {0, .113f, .197f, .283f, .41f, .567f, .74f};
+        mend(); seat.clear(); static const float BAR[7] = {0, .113f, .197f, .283f, .41f, .567f, .74f};
         for (int d = 0; d < DESKS; ++d) { first[d] = (int)seat.size(); const auto &D = DESK[d]; const int n = seatsOf(d); for (int i = 0; i < n; ++i) { Rng r((uint32_t)(d * 100 + i + 3)), two((uint32_t)(d * 100 + i / 2 + 59)); Seat s;      /* two and two stand alike on both sides, so that no side is louder */
             s.desk = d; s.rank = i; s.wom = ofWomen(d); const char c = D.who[i % D.n]; const int no = c >= 'a' ? c - 'a' + 10 : c - '0'; s.singer = no - 1 + (s.wom ? 11 : 0); s.from = BAR[D.from[i % D.n] - '0'];
             /* the first ones stand in the middle and to both sides: a few men are not a crowd in one corner */
@@ -65,6 +65,14 @@ struct Tank
         first[DESKS] = (int)seat.size(); Fft fft(2048); for (auto &s : seat) { if (stop()) return false; shape(s, fft); } return true;
     }
 private:
+    /* Lips and tongues: places in the recordings where a mouth smacks. The same tone a few periods earlier goes over them. (tools/voices/smacks.py finds them) */
+    void mend()
+    {
+        struct Smack { int wom, at; }; static const Smack ALL[] = {{0, 5812846}, {0, 450349}, {0, 6273725}, {0, 5844563}, {0, 5850059}, {0, 5182154}, {0, 6037612}, {0, 5907679}, {0, 5960609}, {0, 3819708}, {1, 566292}, {1, 440905}, {1, 1813701}, {1, 396908}, {1, 1841380}, {1, 2800920}, {1, 748428}, {1, 2629434}};
+        for (auto &m : ALL) for (auto &g : singer) if (g.wom == (m.wom != 0)) for (auto &t : g.t) if (m.at >= t.at && m.at < t.at + t.n && (int)pcm[m.wom].size() >= t.at + t.n) {
+            constexpr int W = 216, EDGE = 60; const double P = FS / (440 * std::exp2((t.k - 69) / 12)), D = std::ceil((2 * W + 4) / P) * P; auto &x = pcm[m.wom]; if (m.at - W - D < t.at + 8) continue;
+            for (int i = -W; i <= W; ++i) { const double q = m.at + i - D; const int j = (int)q; const float z = (float)(q - j), *h = &sinc[(size_t)((int)(z * PH + .5f) * TAP)]; float y = 0; for (int n = 0; n < TAP; ++n) y += h[n] * (float)x[(size_t)(j - (TAP / 2 - 1) + n)]; const float c = std::min(1.f, (float)(W - std::abs(i)) / EDGE), w = c * c * (3 - 2 * c); auto &o = x[(size_t)(m.at + i)]; o = (int16_t)std::lround(std::clamp((float)o + w * (y - (float)o), -32767.f, 32767.f)); } }
+    }
     void shape(Seat &s, const Fft &fft)
     {
         constexpr int NF = 2048; const Singer &g = singer[(size_t)s.singer]; Rng r((uint32_t)(s.desk * 977 + s.rank * 31 + 5)); const int var = (int)(r.uni() * (float)variants) % variants; s.at.clear(); int all = 0; for (int i = 0; i < s.ng; ++i) { s.at.push_back(all); all += SHAPES * s.taps(i); } s.fir.assign((size_t)all, 0.f);

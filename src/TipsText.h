@@ -3,7 +3,7 @@
 #include "SwtdHelp.h"
 
 static const swtd::TipText kTips[] = {
-    { "MEN", u8"How loud the men sing. Below middle C they carry the choir, above it they stay an octave under the women." },
+    { "MEN", u8"How loud the men sing. They carry the choir up to the G above middle C; higher up the women take the melody and the men stay softly an octave below." },
     { "WOMEN", u8"How loud the women sing. They join when the choir has risen. With MEN at 0 they sing from the first tone." },
     { "CROWD", u8"How many people sing. Down: one voice for every part. Up: about a hundred." },
     { "MOUTH", u8"From humming over Oh to a wide open Ah. RISE opens the mouths too, this moves the whole way." },

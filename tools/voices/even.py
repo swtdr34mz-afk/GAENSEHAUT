@@ -11,7 +11,7 @@ def measure(wom,a,b):
     return acc
 p=os.path.dirname(os.path.abspath(__file__))+'/../../dsp/choir.h';s=open(p).read()
 old=[np.array([float(q.strip('f ')) for q in m.split(',')]) for m in re.search(r'M\[38\] = \{(.*?)\}, W\[30\] = \{(.*?)\};',s).groups()];out=[]
-for w,a,b,o in((0,30,67,old[0]),(1,55,77,old[1])):
+for w,a,b,o in((0,30,67,old[0]),(1,55,84,old[1])):
     l=measure(w,a,b);n=len(l);o=np.pad(o,(0,max(0,n-len(o))));k=np.exp(-.5*(np.arange(-14,15)/6.)**2);k/=k.sum();target=.5*np.convolve(np.pad(l,14,'edge'),k,'valid')+.5*l.mean()
     print('women' if w else 'men','spread %.1f dB, off %.1f'%(np.ptp(l),np.abs(l-target).max()),l.round(1));q=np.clip(o[:n]+(target-l),-9,9);out.append(np.pad(q,(0,(30 if w else 38)-n),'edge'))
 f=lambda v:', '.join('%.1ff'%x for x in v);s=re.sub(r'M\[38\] = \{.*?\}, W\[30\] = \{.*?\};','M[38] = {%s}, W[30] = {%s};'%(f(out[0]),f(out[1])),s);open(p,'w').write(s)

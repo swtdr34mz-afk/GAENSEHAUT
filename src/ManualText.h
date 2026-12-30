@@ -14,7 +14,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "Two fingers", "a third, a fifth or a seventh, the rest is filled in. Three or more are exactly your chord, the lowest key in the bass" },
     { 'R', "CHORALE", "Plain chords, as in a hymn." },
     { 'R', "GOSPEL", "One or two fingers bring the seventh along." },
-    { 'R', "CANON", "Others sing your melody again while you go on: the women two bars after you, more men after four. Hold two chords in turn that go together, keep to a steady time, and leave a rest now and then." },
+    { 'R', "CANON", "Others sing your melody again while you go on: the women two bars after you, more men after four (in a fast song four and eight). Hold two chords in turn that go together, keep to a steady time, and leave a rest now and then." },
     { 'R', "CHORDS", "How the choir lays your chord: 1 as people stand, 2 wide, 3 dark and close." },
     { 'R', "TONES SHORT", "strikes the chords too, for a rhythm" },
     { 'P', "Would you rather play the melody only? Click the display and choose The choir itself: then it finds the chords in the tempo of your song, CHORDS picks one of three rounds, and at the end it sings its Amen. In the same menu you choose where the melody begins. OFF: you hear only what you play, on all keys.", "" },
