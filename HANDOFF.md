@@ -1,8 +1,9 @@
 # HANDOFF - GÄNSEHAUT (epic choir, real singers)
 
-**State 30.12.2026:** 1.2 is released (approved by the owner): the LEFT HAND gives the chords as in LAPIDAR and is the standard, the choir's own accompaniment is an option in the display's menu (parameter `auto`); clearer high voices; OCTAVE -1 works on every key. The homepage manual follows by itself (label `after-release`). RITUAL was rejected and stays out ("church is epic and slow"). Not tried: a real DAW by us, Mac by ear.
-**Open:** nothing. **Next:** what users report.
-**OCTAVE:** counts after men and women have found their place (`menKeyOf`, `womKeyOf`, `lay` in `choir.h`), only for the melody.
+**State 30.12.2026:** 1.1 is what users have. 1.2 is an empty release (its build was stopped: high keys sang the same as low ones, clicks). Branch `own-tone` has the repair and becomes 1.3. The homepage manual waits for it by itself (label `after-release`). RITUAL was rejected and stays out ("church is epic and slow"). Not tried: a real DAW by us, Mac by ear.
+**Open:** the owner tries the Windows version; on his word take `test` and `hold` off. **Next:** what users report.
+**Every key is its own tone:** `place` and `to` in `choir.h`. Women sing the key itself from G2 (55) to C5 (84); men up to G3 (67), above that softly an octave below; alone up to A3 (69). OCTAVE -1 counts first, only for the melody.
+**No clicks:** `Tank::mend` (smacks, found by `tools/voices/smacks.py`), `Person::walk` (a place in the room never jumps), WAITS lets the old tone go before the new one. `ga_test` searches all playing styles for them.
 **Left hand:** `dsp/lefthand.h` (LAPIDAR's rules: one finger = chord of the key, two are filled in, three count as played; key AUTO), `follow.h` `byLeftHand`, `choir.h` `voicing` (melody on top, women of the chord at least 3 semitones below it). Default split C3 (60). Projects without `auto` load as 1.
 **Clear high voices:** `HIGH`, `VIBW`, `SHAKE`, `clean()` (nothing below the own tone) in `singer.h`, `WTOP` 77 (the recordings end at 78). Levels per key: build `tools/voices/keys.cpp`, run `even.py KEYS PCMDIR` two or three times.
 

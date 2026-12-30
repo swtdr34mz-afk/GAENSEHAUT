@@ -19,6 +19,7 @@ struct Person
     void prepare(const Tank *t, const Seat *s, uint32_t n) { *this = Person(); tank = t; seat = s; r = Rng(n * 131 + 7); me = r.gauss() * .024f; own = r.gauss() * .13f; will = .72f + .28f * r.uni(); wander.init(r, .9f); strength.init(r, .45f); opening.init(r, 1.f); force.init(r, .8f); opNote = r.gauss(); std::memset(past, 0, sizeof past); hp[0].pass(150, FS, true); hp[1] = hp[0]; lp[0].pass(150, FS, false); lp[1] = lp[0]; }
     bool singing() const { return mode == SINGS || mode == WAITS || mode == BRIEF || mode == BREATHES; }
     bool heard() const { return mode != GONE; }
+    float spot = 0, goes = 0, walk = 0;      /* where he is heard from; on his way to another place */
     float loud = 0;      /* how strong he sings now, 0..1 */
     /* a new breath. in: seconds until then */
     void begin(float key, float in, const Habit &h, float soft = 0)
@@ -31,7 +32,7 @@ struct Person
         if (mode == WAITS || mode == BREATHES) { to = key; return; } if (mode != SINGS) { begin(key, in, h); return; }
         to = next = key; moveIn = std::max(0.f, in + (.35f * me + std::abs(r.gauss()) * .010f) * h.late * h.life);
     }
-    void end(float in) { if (mode == WAITS && wait > .03f) { mode = GONE; return; } if (mode == BREATHES) { mode = GONE; return; } if (mode == SINGS || mode == WAITS) { if (mode == WAITS) { start(); if (again) return; /* a short tone ends by itself */ } mode = ENDS; since = -std::max(0.f, in + .02f + r.gauss() * .03f); fall = .20f + .12f * r.uni(); } }
+    void end(float in) { if (mode == WAITS && (wait > .03f || tail > .012f)) { mode = GONE; return; } if (mode == BREATHES) { mode = GONE; return; } if (mode == SINGS || mode == WAITS) { if (mode == WAITS) { start(); if (again) return; /* a short tone ends by itself */ } mode = ENDS; since = -std::max(0.f, in + .02f + r.gauss() * .03f); fall = .20f + .12f * r.uni(); } }
     void brief(float key, float in, float len, float st, const Habit &h)
     {
         if (mode == SINGS || mode == ENDS || mode == BRIEF) tail = amp;
@@ -42,8 +43,8 @@ struct Person
     /* Q more samples of him, added nowhere: he gives them out, without his place in the room. false: nothing heard */
     bool run(float *o, const Wish &w, const Habit &h, float lowShare)
     {
-        level = fresh ? wantLevel : level + (wantLevel - level) * .02f; float A = -90, K = to, op = 0, dy = 0, pr = 0, target = 0; const bool wom = seat->wom; tail *= .86f; if (tail < 1e-5f) tail = 0;
-        if (mode == WAITS) { if ((wait -= DT) <= 0) start(); else if (tail == 0 && amp == 0) return flush(o); }
+        level = fresh ? wantLevel : level + (wantLevel - level) * .02f; float A = -90, K = to, op = 0, dy = 0, pr = 0, target = 0; const bool wom = seat->wom; tail *= mode == WAITS ? .74f : .86f; if (tail < 1e-5f) tail = 0;
+        if (mode == WAITS) { /* who still sounds from before lets that go first, at its own pitch: carried over to the new one it would smack */ if ((wait -= DT) <= 0 && tail < .012f) { tail = amp = 0; start(); } else if (tail == 0 && amp == 0) return flush(o); }
         if (mode == BREATHES) { if ((wait -= DT) <= 0) { softer = -3; again = false; start(); air = 7 + 5 * r.uni(); } else if (amp == 0) return flush(o); }
         if (mode == GONE) { loud = 0; if (amp == 0 && tail == 0) return flush(o); }
         const float wa = wander.next(r), sg = strength.next(r), on = opening.next(r), fo = force.next(r); const bool low = key < 49.5f;

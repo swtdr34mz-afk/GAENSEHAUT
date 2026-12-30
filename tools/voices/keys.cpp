@@ -13,5 +13,5 @@ int main(int, char **a)
     auto d = slurp(dir + "/voices.bin"); t.parse(d.data(), d.size()); for (int g = 0; g < 2; ++g) { auto x = slurp(dir + (g ? "/women.s16" : "/men.s16")); t.pcm[g].assign(x.size() / 2 + 4096, 0); std::memcpy(t.pcm[g].data(), x.data(), x.size()); } t.people([] { return false; });
     const bool wom = std::stoi(a[3]) != 0; std::ofstream o(a[2], std::ios::binary); auto c = std::make_unique<Choir>();
     c->s.follow = 0; c->s.asIPlay = false; c->s.rise = std::stof(a[6]); c->s.legato = false; c->s.nave = .35f; (wom ? c->s.men : c->s.women) = 0; c->prepare(&t); float L[Choir::B], R[Choir::B]; auto run = [&](int n) { while (n-- > 0) { c->render(L, R); for (int i = 0; i < Choir::B; ++i) { o.write((const char *)&L[i], 4); o.write((const char *)&R[i], 4); } } };
-    for (int k = std::stoi(a[4]); k <= std::stoi(a[5]); ++k) for (int i = 0; i < 2; ++i) { c->asWritten(); c->noteOn(k, .7f); run(1275); c->noteOff(k); run(600); }
+    for (int k = std::stoi(a[4]); k <= std::stoi(a[5]); ++k) for (int i = 0; i < 2; ++i) { c->idle = 0; c->noteOn(k, .7f); run(1275); c->noteOff(k); run(600); }
 }
