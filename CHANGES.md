@@ -5,9 +5,9 @@
 - The choir that finds the chords by itself is still there: click the display, WHO GIVES THE CHORDS. Projects saved before keep it
 - Every key is its own tone now, up to C5: high keys used to sing the same as those an octave below
 - Clicks and mouth noises are gone: lip smacks in the recordings, a click with new chords, a gulp when a singer went on to another tone
-- Clearer high voices: nobody sings above the melody, the women shake less, no rumble below the voices, all keys more evenly loud
+- Clearer high voices: the chords never lie above the melody, the women shake less, no rumble below the voices, all keys more evenly loud
 - CHORDS sets how the left hand's chords are stacked: as people stand, wide, or dark and close
-- OCTAVE -1 works on every key and moves a held tone too
+- OCTAVE -1 works on every key and moves a held tone too, LEVEL moves a held chord
 
 ## 1.2
 - Never published, all of it is in the next version. <!-- no-announce -->
