@@ -12,6 +12,7 @@ juce::String gp::shownAs(int p, float v)
     switch (p) {
         case FOLLOW: return of({ "OFF", "CHORALE", "GOSPEL", "CANON" }); case HOW: return of({ "BY HAND", "AS I PLAY" }); case OCT: return of({ "0", "-1" }); case TONES: return of({ "LONG", "SHORT" }); case LEGATO: case MPE: return of({ "OFF", "ON" });
         case SONG: return of({ "1", "2", "3" }); case LEVEL: return of({ "SOFT", "MEDIUM", "LOUD" }); case KEY: return i <= 0 ? "AUTO" : toneName(i - 1); case KIND: return scales::SCALES[juce::jlimit(0, scales::NSCALES - 1, i)].name;
+        case AUTO: return of({ "LEFT HAND", "THE CHOIR" }); case SPLIT: return juce::String(toneName(i)) + juce::String(i / 12 - 2);
         case VOL: return (v > .05f ? "+" : "") + juce::String(v, 1) + " dB"; default: return juce::String(juce::roundToInt(v * 100)); }
 }
 juce::AudioProcessorValueTreeState::ParameterLayout ChoirProcessor::layout()
@@ -20,9 +21,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout ChoirProcessor::layout()
     for (int p = 0; p < NPARAM; p++) {
         auto &d = DEF[p]; const juce::ParameterID id { d.id, 1 }; const auto name = juce::String(d.name).toLowerCase();
         if (isChoice(p)) { juce::StringArray a; for (int i = 0; i <= (int)d.hi; i++) a.add(shownAs(p, (float)i)); l.add(std::make_unique<juce::AudioParameterChoice>(id, name, a, (int)d.def)); continue; }
-        l.add(std::make_unique<juce::AudioParameterFloat>(id, name, juce::NormalisableRange<float>(d.lo, d.hi), d.def, juce::AudioParameterFloatAttributes()
+        l.add(std::make_unique<juce::AudioParameterFloat>(id, name, p == SPLIT ? juce::NormalisableRange<float>(d.lo, d.hi, 1.0f) : juce::NormalisableRange<float>(d.lo, d.hi), d.def, juce::AudioParameterFloatAttributes()
             .withStringFromValueFunction([p](float v, int) { return shownAs(p, v); })
-            .withValueFromStringFunction([p](const juce::String &t) { return t.getFloatValue() * (p == VOL ? 1.f : .01f); })));
+            .withValueFromStringFunction([p](const juce::String &t) { if (p == SPLIT) { for (int i = 36; i <= 84; i++) if (shownAs(SPLIT, (float)i).equalsIgnoreCase(t.trim())) return (float)i; return t.getFloatValue(); } return t.getFloatValue() * (p == VOL ? 1.f : .01f); })));
     }
     return l;
 }
@@ -42,13 +43,13 @@ void ChoirProcessor::prepareToPlay(double sr, int)
 }
 void ChoirProcessor::controls()
 {
-    auto &c = *choir; auto &s = c.s; s.men = value(MEN); s.women = value(WOMEN); s.crowd = value(CROWD); s.mouth = value(MOUTH); s.press = value(PRESS); s.swell = value(SWELL); s.life = value(LIFE); s.nave = value(NAVE); s.size = value(SIZE); s.rise = value(RISE); s.asIPlay = whole(HOW) == 1; s.follow = whole(FOLLOW); s.octave = 0; s.brief = whole(TONES) == 1; s.legato = value(LEGATO) > .5f; s.song = whole(SONG); s.level = whole(LEVEL); s.fixed = whole(KEY); s.scale = whole(KIND);
+    auto &c = *choir; auto &s = c.s; s.men = value(MEN); s.women = value(WOMEN); s.crowd = value(CROWD); s.mouth = value(MOUTH); s.press = value(PRESS); s.swell = value(SWELL); s.life = value(LIFE); s.nave = value(NAVE); s.size = value(SIZE); s.rise = value(RISE); s.asIPlay = whole(HOW) == 1; s.follow = whole(FOLLOW); s.hand = whole(AUTO) == 0; s.octave = 0; s.brief = whole(TONES) == 1; s.legato = value(LEGATO) > .5f; s.song = whole(SONG); s.level = whole(LEVEL); s.fixed = whole(KEY); s.scale = whole(KIND);
     s.expr += (juce::jlimit(0.f, 1.f, cc2 * cc11) - s.expr) * .10f; for (int k = 0; k < 128; k++) c.tuned[k] = tuning.connected() ? tuning.semis[k] : 0.f;
 }
 /* 128 more samples of the choir */
 void ChoirProcessor::more()
 {
-    float L[gh::Choir::B], R[gh::Choir::B]; const bool any = made && (choir->active() > 0 || choir->singers() > 0 || choir->follow.going); if (any) asleep = 0; else if (asleep < 1 << 20) asleep++;
+    float L[gh::Choir::B], R[gh::Choir::B]; const bool any = made && (choir->active() > 0 || choir->singers() > 0 || choir->follow.going || choir->follow.left.keys() > 0); if (any) asleep = 0; else if (asleep < 1 << 20) asleep++;
     if (!made || asleep > 375 * 14) { std::fill(L, L + gh::Choir::B, 0.f); std::fill(R, R + gh::Choir::B, 0.f); if (made) { controls(); if (choir->song.runs) choir->song.ppq += gh::DT * choir->song.bpm / 60; choir->idle += gh::DT; if (choir->s.asIPlay) choir->rise = .06f; else choir->rise = choir->s.rise; } }
     else { controls(); choir->render(L, R); }
     bool bad = false; for (int i = 0; i < gh::Choir::B; i++) { const auto k = (size_t)((wrote + i) & (RING - 1)); if (!std::isfinite(L[i]) || !std::isfinite(R[i])) { bad = true; L[i] = R[i] = 0; } ring[0][k] = L[i]; ring[1][k] = R[i]; } wrote += gh::Choir::B; if (bad) silence();
@@ -58,10 +59,12 @@ void ChoirProcessor::more()
 void ChoirProcessor::silence() { if (made) choir->silence(); for (auto &h : held) h = {}; }
 void ChoirProcessor::press(int n, float vel, int ch)
 {
-    auto &h = held[n]; if (h.down || h.waits) lift(n); if (tuning.skips(n)) return; const auto t = scales::map(n, mapping(), whole(KIND), juce::jmax(0, whole(KEY) - 1)); if (!t.on) return;      /* not in the scale: silent */
-    h = { true, false, juce::jlimit(24, 96, t.key - 12 * whole(OCT)) }; if (made) choir->noteOn(h.engine, vel, ch);
+    auto &h = held[n]; if (h.down || h.waits) lift(n); if (tuning.skips(n)) return; const bool low = whole(AUTO) == 0 && whole(FOLLOW) != F_OFF && n < whole(SPLIT); const int tonic = juce::jmax(0, whole(KEY) - 1); auto t = scales::map(n, mapping(), whole(KIND), tonic);
+    if (low) { if (!t.on) { t = scales::map(n - 1, mapping(), whole(KIND), tonic); t.key++; } h = { true, false, true, juce::jlimit(0, 127, t.key) }; if (made) choir->lowOn(h.engine, vel); return; }      /* the left hand: a chord. A black key is one there too, a borrowed one */
+    if (!t.on) return;      /* not in the scale: silent */
+    h = { true, false, false, juce::jlimit(24, 96, t.key - 12 * whole(OCT)) }; if (made) choir->noteOn(h.engine, vel, ch);
 }
-void ChoirProcessor::lift(int n) { auto &h = held[n]; h.down = h.waits = false; for (int k = 0; k < 128; k++) if (k != n && (held[k].down || held[k].waits) && held[k].engine == h.engine) return; if (made) choir->noteOff(h.engine); }
+void ChoirProcessor::lift(int n) { auto &h = held[n]; h.down = h.waits = false; for (int k = 0; k < 128; k++) if (k != n && (held[k].down || held[k].waits) && held[k].low == h.low && held[k].engine == h.engine) return; if (made) { if (h.low) choir->lowOff(h.engine); else choir->noteOff(h.engine); } }
 void ChoirProcessor::handle(const juce::MidiMessage &m)
 {
     const int ch = juce::jlimit(1, 16, m.getChannel()); const bool own = value(MPE) > .5f && ch > 1;
@@ -108,7 +111,9 @@ void ChoirProcessor::getStateInformation(juce::MemoryBlock &dest)
 }
 void ChoirProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); midiLearn.load(t, *this); apvts.replaceState(t); }
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); midiLearn.load(t, *this);
+        if (t.getChildWithProperty("id", DEF[FOLLOW].id).isValid() && !t.getChildWithProperty("id", DEF[AUTO].id).isValid()) { juce::ValueTree a("PARAM"); a.setProperty("id", DEF[AUTO].id, nullptr); a.setProperty("value", 1.0, nullptr); t.appendChild(a, nullptr); }      /* a project from 1.0 or 1.1 goes on as it was made: the choir finds the chords itself */
+        apvts.replaceState(t); }
 }
 juce::AudioProcessorEditor *ChoirProcessor::createEditor() { return new ChoirEditor(*this); }
 juce::AudioProcessor *JUCE_CALLTYPE createPluginFilter() { return new ChoirProcessor(); }

@@ -1,12 +1,14 @@
 /* SPDX-License-Identifier: MPL-2.0
  * GAENSEHAUT - FOLLOW: one hand plays the melody, the choir finds what belongs under it. Rounds of chords with a way home (rounds.h), in the time of the song; the melody never chooses the chords
  * (a new chord for every tone sounded unnatural in WINDBEUTEL, from where this comes). Who holds a chord of three keys or more is the conductor: then the choir sings that one.
+ * That is how it goes when the choir finds the chords by itself (the menu). Usually the left hand gives them (`hand`, lefthand.h): then nothing begins and nothing changes but by the player.
  * CANON: two voices sing the same melody again, two chords and four chords later, over a ground that comes round every four chords. */
 #pragma once
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include "rounds.h"
+#include "lefthand.h"
 namespace gh
 {
 struct Follow
@@ -15,13 +17,13 @@ struct Follow
     struct Harmony { int root = -1, n = 0, pc[7] = {}, third = -1; bool operator==(const Harmony &o) const { if (root != o.root || n != o.n) return false; for (int i = 0; i < n; ++i) if (pc[i] != o.pc[i]) return false; return true; } };
     struct Clock { double bpm = 120, ppq = 0, bar = 0; int beats = 4; bool runs = false; };
     struct Echo { double at; int key; float vel; bool on; };
-    int style = OFF, fixed = 0, scale = 0, song = 0;      /* fixed: 0 finds the key itself, 1..12 C to B, then in this scale */
+    bool brief = false; int style = OFF, fixed = 0, scale = 0, song = 0;      /* fixed: 0 finds the key itself, 1..12 C to B, then in this scale */
     int key = -1, bar = 0; bool going = false; double barLen = 4;      /* key: 0..11 major, 12..23 minor. barLen: beats of one chord */
-    Harmony now;
+    Harmony now; bool hand = false; LeftHand left; bool struck = false, rest = false;      /* struck: the same chord, but played again. rest: the hand is up, the chord ends */
     /* what came out of the last step */
     bool fresh = false, over = false; int calls = 0; struct Call { int who, key, sing; float vel; bool on; } call[24];      /* sing: the key bent to the chord, when a long tone would bite */
 
-    void reset() { const Follow o = *this; *this = Follow(); style = o.style; fixed = o.fixed; scale = o.scale; song = o.song; }
+    void reset() { const Follow o = *this; *this = Follow(); hand = o.hand; left = o.left; left.reset(); style = o.style; fixed = o.fixed; scale = o.scale; song = o.song; }
     void noteOn(int k, float v) { for (auto &h : held) if (h.key == k) h.key = -1; Tone *t = &held[0]; for (auto &h : held) { if (h.key < 0) { t = &h; break; } if (h.age > t->age) t = &h; } *t = {k, 0}; hist[mod(k)] += .5f; listen(); silent = 0; if (style == CANON) keep(k, v, true); }
     void noteOff(int k) { for (auto &h : held) if (h.key == k) { h.key = -1; if (style == CANON) keep(k, 0, false); } }
     bool rubs(int k) const { for (auto &h : held) if (h.key >= 0 && (mod(h.key - k) == 1 || mod(k - h.key) == 1)) return true; return false; }
@@ -30,8 +32,10 @@ struct Follow
     double per(const Clock &c) const { return std::max(20., c.bpm) / 60; }
     void run(float dt, const Clock &c)
     {
-        fresh = over = false; calls = 0; bool any = false; int n = 0; for (auto &h : held) if (h.key >= 0) { any = true; ++n; h.age += dt; if (h.age < 1) hist[mod(h.key)] += dt; } silent = any ? 0 : silent + dt;
+        fresh = over = struck = rest = false; calls = 0; bool any = false; int n = 0; for (auto &h : held) if (h.key >= 0) { any = true; ++n; h.age += dt; if (h.age < 1) hist[mod(h.key)] += dt; } silent = any ? 0 : silent + dt;
         const float fade = std::exp(-dt / 25.f); if (any) for (auto &h : hist) h *= fade; else if (silent > 6) { std::fill(hist, hist + 12, 0.f); if (!fixed) key = -1; } if (fixed) key = -1;
+        if (hand != wasHand) { if (going) { over = true; stop(); } wasHand = hand; left.on = false; left.look(); }
+        if (hand) { byLeftHand(dt, c); return; }
         if (style != last || c.runs != ran) { if (going) { over = true; stop(); } last = style; ran = c.runs; }
         if (style == OFF) { going = false; return; }
         const double q = per(c), was = beat, meter = c.runs && c.beats >= 2 && c.beats <= 7 ? (c.beats < 3 ? 4 : c.beats) : 4; const double sec = meter / q; barLen = meter * (sec < (style == GOSPEL ? 2.8 : style == CANON ? 1.9 : 2.4) ? 2 : 1);
@@ -50,9 +54,22 @@ struct Follow
         /* a colour gives way as soon as the melody rubs against it, and stays away until the next chord */
         if (!byHand && !gives && bites(h)) { gives = true; h = chordOf(at); }
         if (!(h == now) && (style == CANON || n < 3 || settled())) { now = h; fresh = true; }
-        if (style == CANON) for (auto &e : echo) if (e.key >= 0) { for (int w = 0; w < 2; ++w) { const double t = e.at + LATER[w] * barLen; if (t > was && t <= beat && calls < 24) call[calls++] = {w, e.key, e.on ? fit(e, q) : e.key, e.vel, e.on}; } if (e.at + (LATER[1] + .1) * barLen < beat) e.key = -1; }
+        if (style == CANON) sing(was, q);
     }
 private:
+    void sing(double was, double q) { for (auto &e : echo) if (e.key >= 0) { for (int w = 0; w < 2; ++w) { const double t = e.at + LATER[w] * barLen; if (t > was && t <= beat && calls < 24) call[calls++] = {w, e.key, e.on ? fit(e, q) : e.key, e.vel, e.on}; } if (e.at + (LATER[1] + .1) * barLen < beat) e.key = -1; } }
+    bool wasHand = false;
+    void byLeftHand(float dt, const Clock &c)
+    {
+        const double q = per(c), was = beat, meter = c.runs && c.beats >= 2 && c.beats <= 7 ? (c.beats < 3 ? 4 : c.beats) : 4, sec = meter / q; barLen = meter * (sec < 1.9 ? 2 : 1); const bool jump = c.runs != ran; ran = c.runs;
+        left.fixed = fixed; left.scale = scale; left.wide = style == GOSPEL; if (style != last) { if (going) { over = true; stop(); } last = style; left.look(); left.on = false; } if (fixed != lastFixed || scale != lastScale) { lastFixed = fixed; lastScale = scale; left.look(); }
+        left.run(dt, brief ? 0 : .11); if (!fixed) key = left.home < 0 ? -1 : left.dark ? (left.home + 9) % 12 + 12 : left.home; if (style == OFF) { going = false; return; }
+        beat = c.runs ? c.ppq : beat + dt * q; if (jump || std::fabs(beat - was) > .5 + 4 * dt * q) clear();
+        if (left.let) { rest = true; now = {}; }
+        if (left.on && (left.changed || left.struck || song != lastSong)) { Harmony h; h.root = left.bass; h.third = left.third; for (int i = 0; i < 12 && h.n < 7; ++i) if (left.set >> ((h.root + i) % 12) & 1) h.pc[h.n++] = (h.root + i) % 12; struck = left.struck; now = h; fresh = true; } lastSong = song;
+        if (style == CANON) sing(was, q); const bool will = left.on || pending(); if (going && !will) over = true; if (!will) now = {}; going = will;
+    }
+    int lastSong = 0, lastFixed = 0, lastScale = 0;
     struct Tone { int key = -1; float age = 99; }; Tone held[12]; float hist[12] = {}, silent = 99; double beat = 0, shift = 0, home = 0, endAt = 0; double amenAt = 0; float handsAge = 9; bool gives = false; static constexpr double LATER[2] = {2, 4}; int own = 0, last = -1, echoAt = 0; bool ran = false, closing = false, byHand = false; Echo echo[192] = {}; bool cleared = clear();
     bool clear() { for (auto &e : echo) e.key = -1; return true; }
     static int mod(int k) { return ((k % 12) + 12) % 12; }

@@ -1,13 +1,14 @@
 # HANDOFF - GÄNSEHAUT (epic choir, real singers)
 
-**State 29.12.2026:** version 1.0 is out (Windows, Mac, Linux). Card, manual (homepage PR 485) and the news on Discord follow by themselves. RITUAL was rejected and stays out (too fast; "church is epic and slow"). Not tried: a real DAW by us, Mac by ear.
-**Open:** nothing. Left as they are: the welcome card's look and preset changes without automation gestures are the same in all plugins (shared); the knobs' metal is nearly alike (accepted panel).
-**Next:** what users report.
+**State 30.12.2026:** 1.1 is out. Branch `left-hand` (labels `test` + `hold`): the LEFT HAND gives the chords as in LAPIDAR and is the standard, the choir's own accompaniment is an option in the display's menu (parameter `auto`); clearer high voices. RITUAL was rejected and stays out ("church is epic and slow"). Not tried: a real DAW by us, Mac by ear.
+**Open:** the owner tries the Windows version. **Next:** on his word take `test` and `hold` off; homepage manual (`tools/manuals/content.py`, `gaensehaut`: FOLLOW, CHORDS, KEY, steps) as a draft PR with `after-release`.
+**Left hand:** `dsp/lefthand.h` (LAPIDAR's rules: one finger = chord of the key, two are filled in, three count as played; key AUTO), `follow.h` `byLeftHand`, `choir.h` `voicing` (melody on top, women of the chord at least 3 semitones below it). Default split C3 (60). Projects without `auto` load as 1.
+**Clear high voices:** `HIGH`, `VIBW`, `SHAKE`, `clean()` (nothing below the own tone) in `singer.h`, `WTOP` 77 (the recordings end at 78). Levels per key: build `tools/voices/keys.cpp`, run `even.py KEYS PCMDIR` two or three times.
 
 **Code map:** `dsp/voices.h` (bank, seats, mouth filters), `singer.h` (one person), `choir.h` (staffing, RISE, loudness), `follow.h` (when) + `rounds.h` (which chords, readable text) + `scales.h`, `church.h`, `guard.h`. `src/`: `PluginProcessor` / `PluginEditor`, `Light.h`, `Places.h` (made by `tools/design/assets.py`), `TipsText.h`, `ManualText.h`.
 **Behaviour:** 73 singers at CROWD 70, 103 at most (15 / 22 % of one core at 2.1 GHz). KEY starts on AUTO: the choir finds the key while you play and the keys stay normal; with a KEY chosen the white keys are the scale. RISE is a big control BY HAND, with AS I PLAY it says how far it may go; the mod wheel lifts it.
 **CANON:** a ground of four chords, 1 and 3 related, 2 and 4 too; the melody comes again after two chords (women, all three desks) and after four (tenors), you are the men in front. Followers do not wait for RISE, keep one octave, and a long tone that would bite goes to the chord tone beside it.
-**Test:** `cmake -B build -G Ninja -DGA_TOOLS=ON -DGA_JUCE_DIR=...`, target `ga_test`, `xvfb-run -a ga_test shots` (also pictures, zooms included), `ga_test torture SECONDS SEED` moves everything like a host. `ga_test OUT.wav play PRESET EVENTS SECONDS` renders. `tools/voices/cmp.py` compares with a reference, `even.py` levels the keys, `pack.py` makes `res/voices` out of the banks. `StandardTest` with `-DSWTD_STANDARD=ON`.
+**Test:** `cmake -B build -G Ninja -DGA_TOOLS=ON -DGA_JUCE_DIR=...`, target `ga_test`, `xvfb-run -a ga_test shots` (also pictures, zooms included), `ga_test torture SECONDS SEED` moves everything like a host. `ga_test OUT.wav play PRESET EVENTS SECONDS` renders. `tools/voices/cmp.py` compares with a reference, `pack.py` makes `res/voices` out of the banks. `StandardTest` with `-DSWTD_STANDARD=ON`.
 **Pictures:** push to `art/...` renders the panel in shares (Blender), then `assets.py` makes `res/gui`. Push to `paint/...` measures the paint time on Windows (goal below 16 ms).
 
 **Wishes of the owner**
