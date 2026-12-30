@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] The choir locks in: singers of one tone swing together instead of beating against each other, high tones ring clear
+
+## 1.4
+- The choir locks in: singers of one tone swing together instead of beating against each other, high tones ring clear
 - No more loudness jumps: the choir listens to itself, and every tone comes out equally loud, whoever sings it. New tones no longer wait for singers who are still busy with the last one
 - The sound is clearer now. DARK brings back the soft highs beside an organ: click the display, SOUND
 - The melody starts sooner, and its last tones stay less in the hall while you play on
