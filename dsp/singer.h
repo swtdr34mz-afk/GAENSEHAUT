@@ -39,6 +39,7 @@ struct Person
     /* bound to the next tone. The way there belongs to the whole line (off: how far it still is), so they arrive together and stay in step */
     void go(float k, float in, const Habit &h) { if (mode == WAITS || mode == BREATHES) { to = k; return; } if (mode != SINGS) { begin(k, in, h); return; } key = to = k; bound = true; const float far = std::abs(k - toneOf().k); if (far > 3.1f) moveIn = far < 7 ? .01f + .16f * r.uni() : .06f + .09f * r.uni(); }      /* (another recording fits better there: not everybody changes at once) */
     float leave = .66f;      /* how fast he lets go of the last tone when he goes to another line: in a chord one sooner, one later, so that the old and the new one flow into each other */
+    float full = 1;      /* how loud he is once he has settled */
     float off = 0, now = 48;
     bool letsGo() const { return tail > .01f; }
     bool leaves() const { return mode == ENDS || mode == GONE; }
@@ -66,11 +67,11 @@ struct Person
             t += DT; age += DT; if (mode == ENDS) since += DT;
             K = key + off; now = K; if (moveIn > 0 && (moveIn -= DT) <= 0 && mode == SINGS) pick(key, true);
             const float fr = t * 100, ed = std::clamp(1 - (fr - 45) / 30, 0.f, 1.f); if (ed > 0) K += at(first->p, 90, fr, 1 / 30.f) * .8f * ed;
-            A = at(first->l, 90, fr * 1.25f * h.quick, 1 / 3.f) * std::clamp(1 - (fr * h.quick - 60) / 30, 0.f, 1.f) + softer * std::exp(-t / 1.5f); 
+            A = at(first->l, 90, fr * 1.25f * h.quick, 1 / 3.f) * std::clamp(1 - (fr * h.quick - 60) / 30, 0.f, 1.f) ; const float shy = softer * std::exp(-t / 1.5f); A += shy;      /* who comes in later begins softly, but with the same colour as the others */ 
             const float bl = h.bloom * (low ? .5f : 1.f) * (bound ? .30f : 1.f); A -= bl * std::exp(-age / bloomT) * (bound ? std::min(1.f, age / .1f) : 1.f); A += STR * sg * (ground ? .05f : low ? .3f : .7f) * h.life; K += (ground ? 0 : OWN * own * (low ? .4f : apart(key))) * h.life + WAN * wa * (low ? .022f : .045f * (.45f + .55f * apart(key))) * (ground ? .15f : 1.f) * h.life; target = smo((t - .030f) / .055f);      /* nobody begins with a step: that would be a click */
             if (mode == ENDS && since > 0) { K -= .3f * smo(since / .3f); target *= 1 - smo(since / fall); if (since >= fall) mode = GONE; }
             else if (mode == SINGS && (ground && gone == 0 ? air : air -= DT) < 0) { gone += DT; target *= 1 - smo(gone / .28f); if (gone >= .28f) { mode = BREATHES; wait = .16f + .20f * r.uni(); gone = 0; } } else gone = 0;
-            dy = std::clamp(w.dyn + w.push * .3f + .05f * fo, 0.f, 1.f); pr = h.press * will * smo((dy - .60f) / .32f); op = std::clamp(w.open + .07f * opNote + .05f * on + .22f * pr, 0.f, 1.f); const float q = dy * std::clamp(1 + std::clamp(A, -12.f, 0.f) / 14, 0.f, 1.f); mix(q, pr, op); A += (dy - 1) * 11; }
+            dy = std::clamp(w.dyn + w.push * .3f + .05f * fo, 0.f, 1.f); pr = h.press * will * smo((dy - .60f) / .32f); op = std::clamp(w.open + .07f * opNote + .05f * on + .22f * pr, 0.f, 1.f); const float q = dy * std::clamp(1 + std::clamp(A - shy, -12.f, 0.f) / 14, 0.f, 1.f); full = std::pow(10.f, (dy - 1) * .55f); mix(q, pr, op); A += (dy - 1) * 11; }
         else if (mode == BRIEF) {
             t += DT; const float fr = t * 100, u = fr < (float)(shape->peak - shape->from) ? fr + (float)shape->from : (float)shape->peak + (fr - (float)(shape->peak - shape->from)) / stretch; const float n = (float)shape->n - 1; A = u >= n ? .5f * shape->l[shape->n - 1] - (u - n) * 14 * stretch : at(shape->l, shape->n, u, .5f); if (fr < 3) A -= 16 * (1 - fr / 3); K = key + own * .7f * (ground ? 0 : 1) + .06f * opNote + at(shape->p, shape->n, std::min(u, n), 1 / 40.f) * (ground ? .25f : low ? .45f : .65f); now = K; target = 1; if (A < -58) { mode = GONE; target = 0; }
             dy = force9; const float q = dy * std::clamp(1 + std::clamp(A, -14.f, 0.f) / 20, 0.f, 1.f); op = std::clamp(w.open + .05f * opNote + .10f * std::clamp(1 + A / 14, -1.f, 0.f), 0.f, 1.f); mix(q, 0, op); A += (dy - 1) * 13; }

@@ -7,6 +7,9 @@
 - A new church: the hall is a real room now, up to six seconds long. A held tone stands still in it, before it trembled, the more the higher SIZE was
 - Chords no longer slide from one to the next like a synthesizer, neither in the right hand nor in the left, and the pedal holds what you played. Only a single melody slides
 - Chords in the right hand are sung by the whole choir, with the same number of people on every key. Before, the first key got seventeen and the third two
+- RISE with AS I PLAY: a tone you hold grows along now. Before it sank a little while RISE went up, and the next key jumped out
+- Every key is about equally loud in the church too, at every NAVE and SIZE. Before, some keys were up to 4 dB louder than their neighbours
+- No more line across the picture at the upper left when the light shines
 - Steadier loudness from tone to tone, also when playing fast, and velocity makes a smaller difference
 - Going up, the men hand over to the women little by little instead of all at once
 - RISE no longer jumps to 100 % when you switch it to BY HAND: it goes on from where the choir is right now, and each mode remembers its own value. With AS I PLAY the display shows how far it has risen and how far it may go
