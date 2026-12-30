@@ -1,6 +1,11 @@
 # Changes
 
 ## Unreleased
+- [minor] The tones flow into each other again: with LEGATO on, the whole voice slides to the next key together, and nobody stops and starts again. In 1.4 the sound dropped between two tones
+- Small gaps between two keys stay bound, you no longer have to overlap every key
+- Steadier loudness from tone to tone, also when playing fast, and velocity makes a smaller difference
+- Going up, the men hand over to the women little by little instead of all at once
+- OCTAVE no longer clicks when it is switched under a held tone
 
 ## 1.4
 - The choir locks in: singers of one tone swing together instead of beating against each other, high tones ring clear
