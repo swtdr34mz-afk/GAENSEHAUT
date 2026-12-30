@@ -1,7 +1,7 @@
 # HANDOFF - GÄNSEHAUT (epic choir, real singers)
 
-**State 30.12.2026:** 1.3 is out. Branch `in-tune` (labels `test` + `hold`, becomes 1.4) answers three complaints: high tones beat against each other, too dull, loudness jumps at equal velocity. RITUAL stays out ("church is epic and slow"). Not tried: a real DAW by us, Mac by ear.
-**Open:** the owner tries the Windows version; on his word labels off, homepage manual (`content.py`: THE DISPLAY gets SOUND: CLEAR / DARK).
+**State 30.12.2026:** 1.4 is released (approved by the owner): the choir locks in, equal loudness, CLEAR / DARK. The homepage manual follows by itself (label `after-release`). RITUAL stays out ("church is epic and slow"). Not tried: a real DAW by us, Mac by ear.
+**Open:** nothing. CLEAR / DARK is in the display's menu; a switch on the panel would need a new render. **Next:** what users report.
 **Locking in:** `Person::swing` / `lead` (singer.h): every singer keeps near the swing of his line (`Line::swing`), `Tank::swing` knows where each recording is in its swing. **Loudness:** `weigh` guesses, `listen` (Ear, one per line and one for the chord) corrects, `room` is the table per key (build `tools/voices/keys.cpp`, run `even.py KEYS PCMDIR` twice after any change of sound). `staff` round 3 lets others step in. **CLEAR/DARK:** parameter `colour`, `air` in choir.h. Unclean recordings: `ROUGH` in voices.h (`tools/voices/clean.py`). Pure tuning was tried and measured: no gain, and it would clash with an organ.
 **Every key is its own tone:** `place` and `to` in `choir.h`. Women sing the key itself from G2 (55) to C5 (84); men up to G3 (67), above that softly an octave below; alone up to A3 (69). OCTAVE -1 counts first, only for the melody.
 **No clicks:** `Tank::mend` (smacks, found by `tools/voices/smacks.py`), `Person::walk` (a place in the room never jumps), WAITS lets the old tone go before the new one. `ga_test` searches all playing styles for them.
