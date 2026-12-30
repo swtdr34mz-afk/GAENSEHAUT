@@ -1,6 +1,11 @@
 # Changes
 
 ## Unreleased
+- [minor] The choir locks in: singers of one tone swing together instead of beating against each other, high tones ring clear
+- No more loudness jumps: the choir listens to itself, and every tone comes out equally loud, whoever sings it. New tones no longer wait for singers who are still busy with the last one
+- The sound is clearer now. DARK brings back the soft highs beside an organ: click the display, SOUND
+- The melody starts sooner, and its last tones stay less in the hall while you play on
+- Recordings with unclean overtones are out
 
 ## 1.3
 - FOLLOW listens to your left hand: keys below C3 give the chords, struck when and how you like (one finger is enough), the right hand sings the melody above them

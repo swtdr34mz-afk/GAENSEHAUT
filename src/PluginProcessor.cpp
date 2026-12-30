@@ -12,7 +12,7 @@ juce::String gp::shownAs(int p, float v)
     switch (p) {
         case FOLLOW: return of({ "OFF", "CHORALE", "GOSPEL", "CANON" }); case HOW: return of({ "BY HAND", "AS I PLAY" }); case OCT: return of({ "0", "-1" }); case TONES: return of({ "LONG", "SHORT" }); case LEGATO: case MPE: return of({ "OFF", "ON" });
         case SONG: return of({ "1", "2", "3" }); case LEVEL: return of({ "SOFT", "MEDIUM", "LOUD" }); case KEY: return i <= 0 ? "AUTO" : toneName(i - 1); case KIND: return scales::SCALES[juce::jlimit(0, scales::NSCALES - 1, i)].name;
-        case AUTO: return of({ "LEFT HAND", "THE CHOIR" }); case SPLIT: return juce::String(toneName(i)) + juce::String(i / 12 - 2);
+        case AUTO: return of({ "LEFT HAND", "THE CHOIR" }); case COLOUR: return of({ "CLEAR", "DARK" }); case SPLIT: return juce::String(toneName(i)) + juce::String(i / 12 - 2);
         case VOL: return (v > .05f ? "+" : "") + juce::String(v, 1) + " dB"; default: return juce::String(juce::roundToInt(v * 100)); }
 }
 juce::AudioProcessorValueTreeState::ParameterLayout ChoirProcessor::layout()
@@ -43,7 +43,7 @@ void ChoirProcessor::prepareToPlay(double sr, int)
 }
 void ChoirProcessor::controls()
 {
-    auto &c = *choir; auto &s = c.s; s.men = value(MEN); s.women = value(WOMEN); s.crowd = value(CROWD); s.mouth = value(MOUTH); s.press = value(PRESS); s.swell = value(SWELL); s.life = value(LIFE); s.nave = value(NAVE); s.size = value(SIZE); s.rise = value(RISE); s.asIPlay = whole(HOW) == 1; s.follow = whole(FOLLOW); s.hand = whole(AUTO) == 0; s.octave = whole(OCT); s.brief = whole(TONES) == 1; s.legato = value(LEGATO) > .5f; s.song = whole(SONG); s.level = whole(LEVEL); s.fixed = whole(KEY); s.scale = whole(KIND);
+    auto &c = *choir; auto &s = c.s; s.men = value(MEN); s.women = value(WOMEN); s.crowd = value(CROWD); s.mouth = value(MOUTH); s.press = value(PRESS); s.swell = value(SWELL); s.life = value(LIFE); s.nave = value(NAVE); s.size = value(SIZE); s.rise = value(RISE); s.asIPlay = whole(HOW) == 1; s.follow = whole(FOLLOW); s.hand = whole(AUTO) == 0; s.octave = whole(OCT); s.dark = whole(COLOUR) == 1; s.brief = whole(TONES) == 1; s.legato = value(LEGATO) > .5f; s.song = whole(SONG); s.level = whole(LEVEL); s.fixed = whole(KEY); s.scale = whole(KIND);
     s.expr += (juce::jlimit(0.f, 1.f, cc2 * cc11) - s.expr) * .10f; for (int k = 0; k < 128; k++) c.tuned[k] = tuning.connected() ? tuning.semis[k] : 0.f;
 }
 /* 128 more samples of the choir */

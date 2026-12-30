@@ -23,6 +23,7 @@ static const swtd::TipText kTips[] = {
     { "LEGATO", u8"On: a new key while you hold the old one, and the same people go there, as singers do. Keys pressed together are a chord. Off: every key brings its own people." },
     { "MPE", u8"Pressure and bend for every finger on its own (bend range 48). Off: channel pressure and a bend of 2." },
     { "CHORDS FROM", u8"Who gives the chords for FOLLOW: your left hand, or the choir itself while you play the melody." },
+    { "SOUND", u8"CLEAR: open and bright. DARK: soft highs, so that the choir stands behind an organ like HEILANDZACK." },
     { "MELODY FROM", u8"Where the melody begins. The keys below it are the left hand." },
     { "KEY", u8"The key for your melody and for the choir under it. Choose one, and the white keys play its scale from middle C on: no wrong tones. AUTO: every key sounds as itself, and the choir finds the key by listening." },
     { "SCALE", u8"The scale in this key, for the melody and for the chords. HARMONIC is minor with a sharp way home." },
