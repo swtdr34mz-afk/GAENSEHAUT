@@ -38,7 +38,7 @@ struct Layers      /* everything at the window's size */
     {
         const float w1 = juce::jmin(s, 1.f), w2 = juce::jmax(0.f, s - 1); const bool one = s > .002f, two = w2 > .002f; float r1[NA], r2[NA]; if (one) rays(t, 0, r1); if (two) rays(t, 7.3f, r2); std::vector<float> wa((size_t)(CW * CH), .5f); if (one) { static const float SP[4] = { 1.45f, 1.1f, .8f, 1.f }; for (size_t i = 0; i < wa.size(); i++) { float a = 0; for (int q = 0; q < 4; q++) a += cloud[q][i] * std::sin(t * SP[q] + 1.7f * (float)q) * .62f; wa[i] = 1 / (1 + std::exp(-1.8f * a)); } }
         const float br = 1 + .05f * std::sin(t * .8f) + .03f * std::sin(t * 2.1f + 1), calm = 1 - .35f * w2; const int first = h - (int)(edge.size() / (size_t)w);
-        const int bands = w > 700 ? 6 : 2; pics::each(bands, [&](int b) {
+        constexpr int bands = 1; const auto band = [&](int b) {      /* one quiet thread does it alone. New helpers on every core, thirty times a second, got in the way of the sound */
             std::vector<float> F1((size_t)w), F2((size_t)w), W((size_t)w), a1((size_t)w), a2((size_t)w); const int y0 = h * b / bands, y1 = h * (b + 1) / bands;
             for (int y = y0; y < y1; y++) {
                 const auto row = (size_t)(y * w); const uint8_t *S = &base[row * 3]; uint32_t *out = o + row;
@@ -51,7 +51,7 @@ struct Layers      /* everything at the window's size */
                     const int16_t *A = &d1[row * 3], *C = &d2[row * 3];
                     for (int x = 0; x < w; x++) { float c[3]; for (int z = 0; z < 3; z++) c[z] = (float)S[x * 3 + z] + (float)A[x * 3 + z] * a1[(size_t)x] + (float)C[x * 3 + z] * a2[(size_t)x]; const float pk = juce::jmax(c[0], c[1], c[2]); if (pk > 234.6f) { const float to = 234.6f + 20.4f * juce::jmin(1.f, (pk - 234.6f) / 40.8f), k = to / pk, up = .35f * (pk - 234.6f); for (float &z : c) z = z * k + up * (1 - z / pk); }
                         const auto q = [](float z) { return (uint32_t)juce::jlimit(0, 255, (int)(z + .5f)); }; out[x] = 0xff000000u | q(c[0]) << 16 | q(c[1]) << 8 | q(c[2]); } }
-                else for (int x = 0; x < w; x++) out[x] = 0xff000000u | (uint32_t)S[x * 3] << 16 | (uint32_t)S[x * 3 + 1] << 8 | S[x * 3 + 2]; } });
+                else for (int x = 0; x < w; x++) out[x] = 0xff000000u | (uint32_t)S[x * 3] << 16 | (uint32_t)S[x * 3 + 1] << 8 | S[x * 3 + 2]; } }; band(0);
         /* gold dust in the light */
         if (two) for (auto &m : dust) {
             float X = m.x + m.vx * t, Y = m.y + m.vy * t; X -= 1500 * std::floor(X / 1500); Y -= 600 * std::floor(Y / 600); if (X < 6 || X > 1494 || Y < 6 || Y > 594) continue; const int x = (int)(X * sc), y = (int)(Y * sc), R = juce::jmax(2, juce::roundToInt(7 * sc)); if (x < R || y < R || x >= w - R || y >= h - R) continue; const auto i = (size_t)(y * w + x); const float q = .5f + .5f * std::sin(m.p + m.o * t), d = std::hypot(X - CX, Y - CY) / 540; const int a = angle[(size_t)((y / 2) * hw + x / 2)];

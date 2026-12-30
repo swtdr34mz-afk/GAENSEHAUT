@@ -55,7 +55,8 @@ void ChoirProcessor::more()
     else { controls(); choir->render(L, R); }
     bool bad = false; for (int i = 0; i < gh::Choir::B; i++) { const auto k = (size_t)((wrote + i) & (RING - 1)); if (!std::isfinite(L[i]) || !std::isfinite(R[i])) { bad = true; L[i] = R[i] = 0; } ring[0][k] = L[i]; ring[1][k] = R[i]; } wrote += gh::Choir::B; if (bad) silence();
     /* the light behind them: a part of the choir 0, women and men 1, all together 2 */
-    if (made) { const auto &c = *choir; const float m = c.menNow, w = c.womenNow, both = m + w < .02f ? 0.f : gh::smo(.05f, .30f, juce::jmin(w / (m + 1e-3f), m / (w + 1e-3f) * .6f)), crowd = gh::smo(.60f, .88f, c.share); const float to = both * (1 + crowd * gh::smo(.55f, .90f, c.rise)); lightNow += (to - lightNow) * (1 - std::exp(-gh::DT / (to > lightNow ? 1.1f : 1.5f))); lightShown = lightNow; riseShown = c.rise; singersShown = c.singers(); keyShown = c.follow.key; chordShown = c.follow.now.root; }
+    if (made) { const auto &c = *choir; /* it follows RISE and who is let in (MEN, WOMEN, CROWD), not how loud somebody happens to sing at this moment: that flickered with every tone */
+        const float both = gh::smo(.04f, .25f, juce::jmin(c.s.men, c.s.women)), crowd = gh::smo(.30f, .60f, c.s.crowd); const float to = both * (gh::smo(.22f, .55f, c.rise) + crowd * gh::smo(.55f, .92f, c.rise)); lightNow += (to - lightNow) * (1 - std::exp(-gh::DT / (to > lightNow ? 1.1f : 1.5f))); lightShown = lightNow; riseShown = c.rise; singersShown = asleep > 0 ? 0 : c.singers(); keyShown = c.follow.key; chordShown = c.follow.now.root; }
 }
 void ChoirProcessor::silence() { if (made) choir->silence(); for (auto &h : held) h = {}; }
 void ChoirProcessor::press(int n, float vel, int ch)

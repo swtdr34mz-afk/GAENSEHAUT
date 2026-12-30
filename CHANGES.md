@@ -8,6 +8,8 @@
 - Going up, the men hand over to the women little by little instead of all at once
 - RISE no longer jumps to 100 % when you switch it to BY HAND: it goes on from where the choir is right now, and each mode remembers its own value. With AS I PLAY the display shows how far it has risen and how far it may go
 - A mod wheel or touch strip that stands high no longer holds RISE at the top: what you moved last counts
+- Fixed crackles with fast keys and wide leaps: singers who let go were cut off, or dragged along by the slide of the others
+- The light behind the choir follows RISE alone and no longer flickers with every tone: with the window open it stays bright. It also takes less from your computer
 - OCTAVE no longer clicks when it is switched under a held tone
 
 ## 1.4

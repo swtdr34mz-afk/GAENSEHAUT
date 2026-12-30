@@ -196,8 +196,10 @@ void Scene::now(float s, float t) { sun = lastSun = s; time = t; wantSun = s; wa
 void Scene::step(float dt)
 {
     if (const int n = panel.proc.beat(); n != beatSeen) { beatSeen = n; quiet = 0; } else quiet += dt;      /* the host stopped asking for sound: the light goes down by itself */
-    if (quiet < .5f) sun = panel.proc.light(); else sun = juce::jmax(0.f, sun - dt * .5f); if (ready) show(); since += dt; if (sun > .002f) time += dt;
-    if (since > .030f && (sun > .002f || lastSun > .002f || lastSun < 0)) { since = 0; lastSun = sun; wantSun = sun; wantTime = time; asked = true; notify(); }      /* thirty pictures a second while the sun shines, none in the dark */
+    if (quiet < .5f) sun = panel.proc.light(); else if (panel.proc.whole(HOW) == 1) sun = juce::jmax(0.f, sun - dt * .5f); if (ready) show(); since += dt;
+    /* the rays move while somebody sings. In silence the light stays (RISE by hand), but it comes to rest and costs nothing */
+    const bool sings = quiet < .5f && panel.proc.singers() > 0; flow = juce::jlimit(0.f, 1.f, flow + (sings ? dt * 1.2f : -dt * .4f)); if (sun > .002f) time += dt * flow;
+    if (since > .038f && (std::abs(sun - lastSun) > .0005f || (sun > .002f && flow > 0) || lastSun < 0)) { since = 0; lastSun = sun; wantSun = sun; wantTime = time; asked = true; notify(); }      /* twenty-five pictures a second while the sun shines, none in the dark */
 }
 void Scene::paint(juce::Graphics &g)
 {

@@ -91,7 +91,7 @@ public:
     float sun = 0, time = 3;
 private:
     void run() override; void show();
-    Panel &panel; juce::CriticalSection lock; light::Layers layers; double have = 0; std::atomic<double> want { 0 }; std::vector<uint32_t> buffer; int bw = 0, bh = 0; std::atomic<bool> ready { false }, asked { false }; std::atomic<float> wantSun { 0 }, wantTime { 0 }; juce::Image canvas; float lastSun = -1; int beatSeen = -1; float quiet = 0, since = 0;
+    Panel &panel; juce::CriticalSection lock; light::Layers layers; double have = 0; std::atomic<double> want { 0 }; std::vector<uint32_t> buffer; int bw = 0, bh = 0; std::atomic<bool> ready { false }, asked { false }; std::atomic<float> wantSun { 0 }, wantTime { 0 }; juce::Image canvas; float lastSun = -1; int beatSeen = -1; float quiet = 0, since = 0, flow = 0;
 };
 class Help : public swtd::HelpButton { public: using swtd::HelpButton::HelpButton; void paint(juce::Graphics &) override; };
 class Cup : public swtd::KofiButton { public: void paint(juce::Graphics &) override; };
