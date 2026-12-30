@@ -34,11 +34,13 @@ struct Person
     /* a new breath. in: seconds until then */
     void begin(float key, float in, const Habit &h, float soft = 0)
     {
-        if (mode == SINGS || mode == ENDS || mode == BRIEF) { tail = amp; } to = key; wait = std::max(0.f, in + (me + std::abs(r.gauss()) * .024f) * h.late * h.life); mode = WAITS; softer = soft; again = false;
+        if (mode == SINGS || mode == ENDS || mode == BRIEF) { tail = amp; } to = key; wait = std::max(0.f, in + (me + std::abs(r.gauss()) * .024f) * h.late * h.life); mode = WAITS; softer = soft; again = false; leave = .66f;
     }
     /* bound to the next tone. The way there belongs to the whole line (off: how far it still is), so they arrive together and stay in step */
     void go(float k, float in, const Habit &h) { if (mode == WAITS || mode == BREATHES) { to = k; return; } if (mode != SINGS) { begin(k, in, h); return; } key = to = k; bound = true; const float far = std::abs(k - toneOf().k); if (far > 3.1f) moveIn = far < 7 ? .01f + .16f * r.uni() : .06f + .09f * r.uni(); }      /* (another recording fits better there: not everybody changes at once) */
+    float leave = .66f;      /* how fast he lets go of the last tone when he goes to another line: in a chord one sooner, one later, so that the old and the new one flow into each other */
     float off = 0, now = 48;
+    bool letsGo() const { return tail > .01f; }
     bool leaves() const { return mode == ENDS || mode == GONE; }
     void end(float in, float slow = 1) { if (mode == WAITS && (wait > .03f || tail > .012f)) { mode = GONE; return; } if (mode == BREATHES) { mode = GONE; return; } if (mode == SINGS || mode == WAITS) { if (mode == WAITS) { start(); if (again) return; /* a short tone ends by itself */ } mode = ENDS; since = -std::max(0.f, in + .02f + r.gauss() * .03f); fall = (.20f + .12f * r.uni()) * slow; } }
     void brief(float key, float in, float len, float st, const Habit &h)
@@ -55,7 +57,7 @@ struct Person
     /* Q more samples of him, added nowhere: he gives them out, without his place in the room. false: nothing heard */
     bool run(float *o, const Wish &w, const Habit &h, float lowShare)
     {
-        level = fresh ? wantLevel : level + (wantLevel - level) * .02f; float A = -90, K = to, op = 0, dy = 0, pr = 0, target = 0; const bool wom = seat->wom; tail *= mode == WAITS ? .66f : .86f; if (tail < 1e-5f) tail = 0;
+        level = fresh ? wantLevel : level + (wantLevel - level) * .02f; float A = -90, K = to, op = 0, dy = 0, pr = 0, target = 0; const bool wom = seat->wom; tail *= mode == WAITS ? leave : .86f; if (tail < 1e-5f) tail = 0;
         if (mode == WAITS) { /* who still sounds from before lets that go first, at its own pitch: carried over to the new one it would smack */ if ((wait -= DT) <= 0 && tail < .0015f) { tail = amp = 0; start(); } else if (tail == 0 && amp == 0) return flush(o); }
         if (mode == BREATHES) { if ((wait -= DT) <= 0) { softer = -3; again = false; start(); air = 7 + 5 * r.uni(); } else if (amp == 0) return flush(o); }
         if (mode == GONE) { loud = 0; if (amp == 0 && tail == 0) return flush(o); }

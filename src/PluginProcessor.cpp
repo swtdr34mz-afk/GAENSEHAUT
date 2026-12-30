@@ -44,7 +44,7 @@ void ChoirProcessor::prepareToPlay(double sr, int)
 void ChoirProcessor::controls()
 {
     auto &c = *choir; auto &s = c.s; s.men = value(MEN); s.women = value(WOMEN); s.crowd = value(CROWD); s.mouth = value(MOUTH); s.press = value(PRESS); s.swell = value(SWELL); s.life = value(LIFE); s.nave = value(NAVE); s.size = value(SIZE); { const float r = value(RISE); const int h = whole(HOW); if ((r != lastRise || h != lastHow) && lastHow >= 0) { c.wheel = 0; wheelShown = 0; } lastRise = r; lastHow = h; }      /* what was moved last counts: a wheel or strip that stands high must not hold the window up */
-    s.rise = value(RISE); s.asIPlay = whole(HOW) == 1; s.follow = whole(FOLLOW); s.hand = whole(AUTO) == 0; s.octave = whole(OCT); s.dark = whole(COLOUR) == 1; s.brief = whole(TONES) == 1; s.legato = value(LEGATO) > .5f; s.song = whole(SONG); s.level = whole(LEVEL); s.fixed = whole(KEY); s.scale = whole(KIND);
+    s.rise = value(RISE); s.asIPlay = whole(HOW) == 1; s.follow = whole(FOLLOW); s.hand = whole(AUTO) == 0; s.hold = pedal; s.octave = whole(OCT); s.dark = whole(COLOUR) == 1; s.brief = whole(TONES) == 1; s.legato = value(LEGATO) > .5f; s.song = whole(SONG); s.level = whole(LEVEL); s.fixed = whole(KEY); s.scale = whole(KIND);
     s.expr += (juce::jlimit(0.f, 1.f, cc2 * cc11) - s.expr) * .10f; for (int k = 0; k < 128; k++) c.tuned[k] = tuning.connected() ? tuning.semis[k] : 0.f;
 }
 /* 128 more samples of the choir */
