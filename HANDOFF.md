@@ -1,7 +1,8 @@
 # HANDOFF - GÄNSEHAUT (epic choir, real singers)
 
-**State 30.12.2026:** 1.1 is out. Branch `left-hand` (labels `test` + `hold`): the LEFT HAND gives the chords as in LAPIDAR and is the standard, the choir's own accompaniment is an option in the display's menu (parameter `auto`); clearer high voices. RITUAL was rejected and stays out ("church is epic and slow"). Not tried: a real DAW by us, Mac by ear.
-**Open:** the owner tries the Windows version. **Next:** on his word take `test` and `hold` off; homepage manual (`tools/manuals/content.py`, `gaensehaut`: FOLLOW, CHORDS, KEY, steps) as a draft PR with `after-release`.
+**State 30.12.2026:** 1.2 is released (approved by the owner): the LEFT HAND gives the chords as in LAPIDAR and is the standard, the choir's own accompaniment is an option in the display's menu (parameter `auto`); clearer high voices; OCTAVE -1 works on every key. The homepage manual follows by itself (label `after-release`). RITUAL was rejected and stays out ("church is epic and slow"). Not tried: a real DAW by us, Mac by ear.
+**Open:** nothing. **Next:** what users report.
+**OCTAVE:** counts after men and women have found their place (`menKeyOf`, `womKeyOf`, `lay` in `choir.h`), only for the melody.
 **Left hand:** `dsp/lefthand.h` (LAPIDAR's rules: one finger = chord of the key, two are filled in, three count as played; key AUTO), `follow.h` `byLeftHand`, `choir.h` `voicing` (melody on top, women of the chord at least 3 semitones below it). Default split C3 (60). Projects without `auto` load as 1.
 **Clear high voices:** `HIGH`, `VIBW`, `SHAKE`, `clean()` (nothing below the own tone) in `singer.h`, `WTOP` 77 (the recordings end at 78). Levels per key: build `tools/voices/keys.cpp`, run `even.py KEYS PCMDIR` two or three times.
 
