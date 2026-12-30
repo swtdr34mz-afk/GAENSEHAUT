@@ -20,6 +20,8 @@ static const swtd::ManLine kManual[] = {
     { 'P', "Would you rather play the melody only? Click the display and choose The choir itself: then it finds the chords in the tempo of your song, CHORDS picks one of three rounds, and at the end it sings its Amen. In the same menu you choose where the melody begins. OFF: you hear only what you play, on all keys.", "" },
     { 'H', "KEY and SCALE", "" },
     { 'P', "Choose a KEY, and the white keys play its scale. Middle C is the root, whatever the key, and the chords are right from the first tone. With KEY on AUTO every key sounds as itself, and the choir hears the key from your chords.", "" },
+    { 'H', "Clear or dark", "" },
+    { 'P', "The choir sounds clear. Beside an organ like HEILANDZACK it may be too much of a good thing: click the display and choose Dark, and the highs step back.", "" },
     { 'H', "Your hands", "" },
     { 'R', "Velocity", "how strongly they sing, and how far the rise goes" },
     { 'R', "Aftertouch", "more pressure while you hold a tone, with MPE for every finger on its own" },

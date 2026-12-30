@@ -292,11 +292,12 @@ void Panel::done(bool keep)
 }
 void Panel::menu()
 {
-    enum { ASK = 1, OVER, DEL, OPEN, HAND, SELF, LOW = 20, FACTORY = 100, OWN = 1000 }; const auto u = proc.userName(); const auto own = userpresets::names(); juce::PopupMenu m;
+    enum { ASK = 1, OVER, DEL, OPEN, HAND, SELF, CLEAR, DARK, LOW = 20, FACTORY = 100, OWN = 1000 }; const auto u = proc.userName(); const auto own = userpresets::names(); juce::PopupMenu m;
     for (int i = 0; i < proc.getNumPrograms(); i++) m.addItem(FACTORY + i, proc.getProgramName(i), true, u.isEmpty() && i == proc.program);
     if (!own.isEmpty()) { m.addSectionHeader("YOUR SOUNDS"); for (int i = 0; i < own.size(); i++) m.addItem(OWN + i, own[i], true, own[i] == u); }
     const juce::String from = shownAs(SPLIT, proc.value(SPLIT)); m.addSectionHeader("WHO GIVES THE CHORDS FOR FOLLOW"); m.addItem(HAND, "My left hand, below " + from, true, proc.whole(AUTO) == 0); m.addItem(SELF, "The choir itself, while I play the melody", true, proc.whole(AUTO) == 1);
     { juce::PopupMenu d; for (int i = 0; i < 5; i++) d.addItem(LOW + i, shownAs(SPLIT, (float)(36 + 12 * i)) + (i == 2 ? "   middle C" : ""), true, proc.whole(SPLIT) == 36 + 12 * i); m.addSubMenu("The melody begins at " + from, d, proc.whole(AUTO) == 0); }
+    m.addSectionHeader("SOUND"); m.addItem(CLEAR, "Clear", true, proc.whole(COLOUR) == 0); m.addItem(DARK, "Dark, to stand behind an organ", true, proc.whole(COLOUR) == 1);
     m.addSeparator(); if (u.isNotEmpty()) m.addItem(OVER, "Save \"" + u + "\""); m.addItem(ASK, "Save as..."); if (u.isNotEmpty() && own.contains(u)) { juce::PopupMenu d; d.addItem(DEL, "Yes, delete it"); m.addSubMenu("Delete \"" + u + "\"", d); } m.addItem(OPEN, "Open the folder");
     juce::Component::SafePointer<Panel> me(this);
     m.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withTargetScreenArea(localAreaToGlobal(DISPLAY)), [me, own, u](int r) {
@@ -305,6 +306,7 @@ void Panel::menu()
         if (r >= OWN) userpresets::load(p, own[r - OWN]);
         else if (r >= FACTORY) p.setCurrentProgram(r - FACTORY);
         else if (r == HAND || r == SELF) me->choose(AUTO, r == SELF ? 1 : 0);
+        else if (r == CLEAR || r == DARK) me->choose(COLOUR, r == DARK ? 1 : 0);
         else if (r >= LOW && r < LOW + 5) me->choose(SPLIT, 36 + 12 * (r - LOW));
         else if (r == ASK) me->askName();
         else if (r == OVER) { me->note = userpresets::save(p, u, u).isNotEmpty() ? "SAVED" : "NOT SAVED"; me->noteEnd = juce::Time::getMillisecondCounterHiRes() + 1300; me->repaint(DISPLAY); }

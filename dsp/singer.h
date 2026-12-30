@@ -7,18 +7,28 @@ namespace gh
 {
 struct Slow { float p[4] = {}, u = 0, step = .01f; void init(Rng &r, float every) { for (auto &x : p) x = r.gauss(); u = r.uni(); step = DT / every; } float next(Rng &r) { if ((u += step) >= 1) { u -= 1; p[0] = p[1]; p[1] = p[2]; p[2] = p[3]; p[3] = r.gauss(); } return p[1] + .5f * u * (p[2] - p[0] + u * (2 * p[0] - 5 * p[1] + 4 * p[2] - p[3] + u * (3 * (p[1] - p[2]) + p[3] - p[0]))); } };
 struct Biquad { float b0 = 1, b1 = 0, b2 = 0, a1 = 0, a2 = 0, x = 0, y = 0; float run(float v) { const float o = b0 * v + x; x = b1 * v - a1 * o + y; y = b2 * v - a2 * o; return o; } void clear() { x = y = 0; }
-    void pass(float f, float sr, bool high) { const float w = 2 * PI * f / sr, c = std::cos(w), al = std::sin(w) * .70710678f, n = 1 / (1 + al), q = high ? (1 + c) / 2 : (1 - c) / 2; b0 = b2 = q * n; b1 = (high ? -2 : 2) * q * n; a1 = -2 * c * n; a2 = (1 - al) * n; } };
+    void pass(float f, float sr, bool high) { const float w = 2 * PI * f / sr, c = std::cos(w), al = std::sin(w) * .70710678f, n = 1 / (1 + al), q = high ? (1 + c) / 2 : (1 - c) / 2; b0 = b2 = q * n; b1 = (high ? -2 : 2) * q * n; a1 = -2 * c * n; a2 = (1 - al) * n; }
+    void shelf(float f, float sr, float db) { const float a = std::pow(10.f, db / 40), w = 2 * PI * f / sr, c = std::cos(w), q = std::sin(w) * .70710678f * 2 * std::sqrt(a), n = 1 / ((a + 1) - (a - 1) * c + q); b0 = a * ((a + 1) + (a - 1) * c + q) * n; b1 = -2 * a * ((a - 1) + (a + 1) * c) * n; b2 = a * ((a + 1) + (a - 1) * c - q) * n; a1 = 2 * ((a - 1) - (a + 1) * c) * n; a2 = ((a + 1) - (a - 1) * c - q) * n; } };
 /* what the conductor wants of everybody, the same for one line */
 struct Wish { float open = .5f, dyn = .6f, bend = 0, push = 0; };
+/* how the choir holds together. Measured against 1.3: half the beating, no tone louder than its neighbour */
+constexpr float OWN = .5f, WAN = .5f, VIB = .6f, STR = .6f;      /* what is left of everybody's own pitch, wandering, vibrato and strength */
+constexpr float LOOSE = .08f, LOCK = .05f;                       /* so far off the common swing one may be (turns), so many seconds it takes to get back */
+constexpr float TOGETHER = .5f, WOMEN = .53f, ROUGHLY = 9;       /* how much voices add up beyond chance; women beside men, for the first guess of the loudness; the price of an unclean recording */
+constexpr float BLOOM = .15f, QUICK = 3;                         /* the melody: less swelling, a quicker beginning */
+constexpr float EAR = .03f, EARS = .10f, HAND = .22f, REF = .009f, CHORD = .53f;      /* the ear for a line and for the chord (seconds), its hand, what it aims at */
+constexpr float SEND = .5f;                                      /* so much of a melody goes into the hall */
+constexpr float AIR1 = 7, AIR2 = 9, AIR3 = 1.5f;                 /* CLEAR: from 1650, 4600 and 330 Hz on */
 constexpr float HIGH = .40f, VIBW = .60f, SHAKE = .17f;
-struct Habit { float press = .5f, bloom = 4, life = 1, binding = 1, late = 1; };      /* PRESS, SWELL, LIFE */
+struct Habit { float press = .5f, bloom = 4, life = 1, binding = 1, late = 1, quick = 1; };      /* PRESS, SWELL, LIFE */
 struct Person
 {
     enum Mode { GONE, WAITS, SINGS, ENDS, BREATHES, BRIEF };
     const Tank *tank = nullptr; const Seat *seat = nullptr; Rng r {1}; int mode = GONE, line = -1; bool ground = false; float level = 0, wantLevel = 0;      /* level: how much of him is wanted (MEN, WOMEN ...) */
-    void prepare(const Tank *t, const Seat *s, uint32_t n) { *this = Person(); tank = t; seat = s; r = Rng(n * 131 + 7); me = r.gauss() * .024f; own = r.gauss() * .13f; will = .72f + .28f * r.uni(); wander.init(r, .9f); strength.init(r, .45f); opening.init(r, 1.f); force.init(r, .8f); opNote = r.gauss(); std::memset(past, 0, sizeof past); hp[0].pass(150, FS, true); hp[1] = hp[0]; lp[0].pass(150, FS, false); lp[1] = lp[0]; }
+    void prepare(const Tank *t, const Seat *s, uint32_t n) { *this = Person(); tank = t; seat = s; r = Rng(n * 131 + 7); me = r.gauss() * .024f; own = r.gauss() * .13f; loose = r.gauss(); will = .72f + .28f * r.uni(); wander.init(r, .9f); strength.init(r, .45f); opening.init(r, 1.f); force.init(r, .8f); opNote = r.gauss(); std::memset(past, 0, sizeof past); hp[0].pass(150, FS, true); hp[1] = hp[0]; lp[0].pass(150, FS, false); lp[1] = lp[0]; }
     bool singing() const { return mode == SINGS || mode == WAITS || mode == BRIEF || mode == BREATHES; }
     bool heard() const { return mode != GONE; }
+    float norm = 1, hand = 1;
     float spot = 0, goes = 0, walk = 0;      /* where he is heard from; on his way to another place */
     float loud = 0;      /* how strong he sings now, 0..1 */
     /* a new breath. in: seconds until then */
@@ -40,6 +50,10 @@ struct Person
         stretch = std::clamp(len * std::exp(.16f * r.gauss()) / shape->len, .7f, 2.4f); force9 = std::clamp(st + .05f * r.gauss(), 0.f, 1.f); to = key; wait = std::max(0.f, in + (.7f * me + r.gauss() * .02f) * h.life); mode = WAITS; again = true; opNote = r.gauss();
     }
     void quiet() { mode = GONE; amp = tail = loud = 0; }
+    /* Where his ground tone is in its swing, in turns, as it reaches the room (away: samples on the way there). Singers in a good choir lock into each other: each keeps near the swing of his line,
+       a little off and always moving. Left to chance they would lift each other up or put each other out, another loudness with every tone, and the overtones would fight */
+    double swing() const { const Tone &q = alt >= 0 && u > .5f && !same ? tank->singer[(size_t)seat->singer].t[(size_t)alt] : toneOf(); return q.at9(alt >= 0 && u > .5f && !same ? altPos : pos) + mouthTurn; }
+    double lead = 0; bool locked = false; float mouthTurn = 0, away = 0, loose = 0;
     /* Q more samples of him, added nowhere: he gives them out, without his place in the room. false: nothing heard */
     bool run(float *o, const Wish &w, const Habit &h, float lowShare)
     {
@@ -55,17 +69,18 @@ struct Person
             float x = 1, dip = 0; if (way) { f += DT * 100 * speed; const float s = smo((f - 24) / 22), m = smo((f - 14) / 9) * (1 - smo((f - 56) / 14)) * h.binding; x = m * at(way->c, 90, f, 1 / 60.f) + (1 - m) * (f > 14 && f < 70 ? s : f < 35 ? 0.f : 1.f); dip = at(way->l, 90, f, .125f) * smo((f - 14) / 9) * (1 - smo((f - 56) / 14)) * .9f; if (f > 74) way = nullptr; }
             K = from + (key - from) * (way ? x : 1); now = K;
             const float fr = t * 100, ed = std::clamp(1 - (fr - 45) / 30, 0.f, 1.f); if (ed > 0) K += at(first->p, 90, fr, 1 / 30.f) * .8f * ed;
-            A = at(first->l, 90, fr * 1.25f, 1 / 3.f) * std::clamp(1 - (fr - 60) / 30, 0.f, 1.f) + softer * std::exp(-t / 1.5f); if (fr < 4) A = std::min(A, -26 + fr * 5.f);
-            const float bl = h.bloom * (low ? .5f : 1.f) * (bound ? .30f : 1.f); A -= bl * std::exp(-age / bloomT) * (bound ? std::min(1.f, age / .1f) : 1.f); A += dip + sg * (ground ? .05f : low ? .3f : .7f) * h.life; K += (ground ? 0 : own * (low ? .4f : apart(key))) * h.life + wa * (low ? .022f : .045f * (.45f + .55f * apart(key))) * (ground ? .15f : 1.f) * h.life; target = 1;
-            if (mode == ENDS && since > 0) { K -= .3f * smo(since / .3f); target = 1 - smo(since / fall); if (target <= 0) mode = GONE; }
-            else if (mode == SINGS && !way && next <= 0 && (ground && gone == 0 ? air : air -= DT) < 0) { gone += DT; target = 1 - smo(gone / .28f); if (target <= 0) { mode = BREATHES; wait = .16f + .20f * r.uni(); gone = 0; } } else gone = 0;
+            A = at(first->l, 90, fr * 1.25f * h.quick, 1 / 3.f) * std::clamp(1 - (fr * h.quick - 60) / 30, 0.f, 1.f) + softer * std::exp(-t / 1.5f); 
+            const float bl = h.bloom * (low ? .5f : 1.f) * (bound ? .30f : 1.f); A -= bl * std::exp(-age / bloomT) * (bound ? std::min(1.f, age / .1f) : 1.f); A += dip + STR * sg * (ground ? .05f : low ? .3f : .7f) * h.life; K += (ground ? 0 : OWN * own * (low ? .4f : apart(key))) * h.life + WAN * wa * (low ? .022f : .045f * (.45f + .55f * apart(key))) * (ground ? .15f : 1.f) * h.life; target = smo((t - .030f) / .030f);      /* nobody begins with a step: that would be a click */
+            if (mode == ENDS && since > 0) { K -= .3f * smo(since / .3f); target *= 1 - smo(since / fall); if (since >= fall) mode = GONE; }
+            else if (mode == SINGS && !way && next <= 0 && (ground && gone == 0 ? air : air -= DT) < 0) { gone += DT; target *= 1 - smo(gone / .28f); if (gone >= .28f) { mode = BREATHES; wait = .16f + .20f * r.uni(); gone = 0; } } else gone = 0;
             dy = std::clamp(w.dyn + w.push * .3f + .05f * fo, 0.f, 1.f); pr = h.press * will * smo((dy - .60f) / .32f); op = std::clamp(w.open + .07f * opNote + .05f * on + .22f * pr, 0.f, 1.f); const float q = dy * std::clamp(1 + std::clamp(A, -12.f, 0.f) / 14, 0.f, 1.f); mix(q, pr, op); A += (dy - 1) * 11; }
         else if (mode == BRIEF) {
             t += DT; const float fr = t * 100, u = fr < (float)(shape->peak - shape->from) ? fr + (float)shape->from : (float)shape->peak + (fr - (float)(shape->peak - shape->from)) / stretch; const float n = (float)shape->n - 1; A = u >= n ? .5f * shape->l[shape->n - 1] - (u - n) * 14 * stretch : at(shape->l, shape->n, u, .5f); if (fr < 3) A -= 16 * (1 - fr / 3); K = key + own * .7f * (ground ? 0 : 1) + .06f * opNote + at(shape->p, shape->n, std::min(u, n), 1 / 40.f) * (ground ? .25f : low ? .45f : .65f); now = K; target = 1; if (A < -58) { mode = GONE; target = 0; }
             dy = force9; const float q = dy * std::clamp(1 + std::clamp(A, -14.f, 0.f) / 20, 0.f, 1.f); op = std::clamp(w.open + .05f * opNote + .10f * std::clamp(1 + A / 14, -1.f, 0.f), 0.f, 1.f); mix(q, 0, op); A += (dy - 1) * 13; }
         const float a1 = target > 0 ? std::pow(10.f, A * .05f) * target : 0; float goal = std::max(a1, tail); if (goal < 1e-5f) goal = 0; loud = goal * level;
         K += w.bend; if (mode == GONE || mode == WAITS || mode == BREATHES) K = now + w.bend;
-        voice(K, wom ? VIBW * h.life : (ground ? .08f : low ? .24f : .68f) * h.life, goal); amp = goal; throat(o, lowShare); return true;
+        if (locked && mode == SINGS && next <= 0 && (!way || f > 60)) { const double hz = 440 * std::exp2((K - 69) / 12.); double e = swing() - away * hz / FS - lead - LOOSE * h.life * (.8f * loose + .7f * wa); e -= std::round(e); K -= std::clamp((float)(17.312 * e / (LOCK * hz)), -.16f, .16f); }
+        voice(K, VIB * (wom ? VIBW * h.life : (ground ? .08f : low ? .24f : .68f) * h.life), goal); amp = goal; throat(o, lowShare); return true;
     }
     float key = 48;
 private:
@@ -84,7 +99,7 @@ private:
     const Tone &toneOf() const { return tank->singer[(size_t)seat->singer].t[(size_t)tone]; }
     void pick(float k, bool cross)
     {
-        const auto &T = tank->singer[(size_t)seat->singer].t; const bool hard = pn > .30f; float best = 1e9f; int b = 0; for (int i = 0; i < (int)T.size(); ++i) { const auto &q = T[(size_t)i]; const float c = std::abs(q.k - k) * (q.k >= k ? 1 : 1.35f) + r.uni() * 2.2f + (q.hard != hard ? 1.6f : 0) + 3.5f * std::max(0.f, q.vib - .22f) * std::max(1.f, std::abs(q.k - k) / 3) * (hard ? .3f : 1.f); if (c < best) { best = c; b = i; } }
+        const auto &T = tank->singer[(size_t)seat->singer].t; const bool hard = pn > .30f; float best = 1e9f; int b = 0; for (int i = 0; i < (int)T.size(); ++i) { const auto &q = T[(size_t)i]; const float c = std::abs(q.k - k) * (q.k >= k ? 1 : 1.35f) + r.uni() * 2.2f + (q.rough ? ROUGHLY : 0) + (q.hard != hard ? 1.6f : 0) + 3.5f * std::max(0.f, q.vib - .22f) * std::max(1.f, std::abs(q.k - k) / 3) * (hard ? .3f : 1.f); if (c < best) { best = c; b = i; } }
         const auto &q = T[(size_t)b]; const float p = 12 + r.uni() * (float)q.n * .4f; if (cross) { alt = b; altPos = p; u = 0; xf = 1 / (.10f * FS); same = false; } else { tone = b; pos = p; alt = -1; }
     }
     float dev(const Tone &q, double p) const { const float x = (float)p * (250.f / FS); const int i = (int)x; if (i < 0) return q.dev[0] / 127.f; if (i >= q.nd - 1) return q.dev[q.nd - 1] / 127.f; return (q.dev[i] + (q.dev[i + 1] - q.dev[i]) * (x - (float)i)) / 127.f; }
@@ -113,6 +128,7 @@ private:
         if (--due <= 0) {
             due = 4; const Seat &s = *seat; const float g = std::clamp((now - (float)s.g0) / 3, 0.f, (float)s.ng - 1), g1 = g - std::floor(g); const int a = (int)g, b = std::min(a + 1, s.ng - 1); int n = 0; alignas(16) float to9[NLOW] = {}; const int m = std::min(4, (int)wo); const float mw = wo - (float)m;
             for (int c = 0; c < 2; ++c) { const int gi = c ? b : a; const float cw = c ? g1 : 1 - g1; if (cw < .004f || (c && a == b)) continue; const int tn = s.taps(gi); n = std::max(n, tn); for (int d = 0; d < 3; ++d) for (int k = 0; k < 2; ++k) { const float w = cw * wd[d] * (k ? mw : 1 - mw); if (w < .001f) continue; const float *h = s.h(gi, d * 6 + m + k); for (int i = 0; i < tn; ++i) to9[i] += w * h[i]; } }
+            { const double w9 = 6.283185307179586 * 440 * std::exp2((now - 69) / 12.) / FS; float a9 = 0, b9 = 0; const float cs = (float)std::cos(w9), sn = (float)std::sin(w9); float cr = 1, ci = 0; for (int i = 0; i < n; ++i) { a9 += to9[i] * cr; b9 -= to9[i] * ci; const float z = cr * cs - ci * sn; ci = cr * sn + ci * cs; cr = z; } mouthTurn = std::atan2(b9, a9) / 6.2831853f; }
             taps = std::max(n, last); last = n; const float step = fresh ? 1 : 1 / 16.f; for (int i = 0; i < taps; ++i) dh[i] = (to9[i] - h9[i]) * step; if (fresh) { for (int i = 0; i < taps; ++i) { h9[i] = to9[i]; dh[i] = 0; } fresh = false; } }
         const float *x = past + NLOW; const int T = taps; rest = goalHeard() ? NLOW : rest - Q;
         for (int c = 0; c < Q; c += 16) { for (int i = 0; i < T; ++i) h9[i] += dh[i]; float y[16] = {}; for (int j = 0; j < T; ++j) { const float h = h9[j]; const float *s = x + c - j; for (int i = 0; i < 16; ++i) y[i] += h * s[i]; } std::memcpy(o + c, y, sizeof y); }

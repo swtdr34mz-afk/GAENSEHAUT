@@ -17,7 +17,8 @@ struct Rng { uint32_t s = 0x9e3779b9u; explicit Rng(uint32_t a = 1) { s = a * 26
 inline float smo(float u) { u = std::clamp(u, 0.f, 1.f); return u * u * (3 - 2 * u); }
 inline float smo(float a, float b, float x) { return smo((x - a) / (b - a)); }
 template <int N> inline float line(const float (&x)[N], const float (&y)[N], float v) { if (v <= x[0]) return y[0]; for (int i = 1; i < N; ++i) if (v < x[i]) return y[i - 1] + (y[i] - y[i - 1]) * (v - x[i - 1]) / (x[i] - x[i - 1]); return y[N - 1]; }
-struct Tone { float k = 0, vib = 0; bool hard = false; int at = 0, n = 0, nd = 0; const int8_t *dev = nullptr; };
+struct Tone { float k = 0, vib = 0; bool hard = false, rough = false; int at = 0, n = 0, nd = 0; const int8_t *dev = nullptr; std::vector<float> turn;      /* where in its swing the ground tone is, every 60 samples: what is left of it beside the even pitch k, in turns */
+    double at9(double p) const { const double x = std::clamp(p / 60, 0., (double)turn.size() - 1.001); const int i = (int)x; const float r = turn[(size_t)i] + (turn[(size_t)i + 1] - turn[(size_t)i]) * (float)(x - i); return 440 * std::exp2((k - 69) / 12.) * p / FS + r; } };
 struct Singer { bool wom = false; std::vector<Tone> t; int grids = 0; float g0 = 0; const uint8_t *mouth = nullptr; };
 struct Move { float iv = 0, dur = 0; const int8_t *c = nullptr, *l = nullptr; float go = 14; };      /* 90 steps of 10 ms, the middle of the way at 35. go: from here on something is heard */
 struct Begin { const int8_t *p, *l; };
@@ -57,7 +58,9 @@ struct Tank
     /* the people take their seats; a second or two of work, once for all windows of the plugin */
     template <class Stop> bool people(Stop &&stop)
     {
-        mend(); seat.clear(); static const float BAR[7] = {0, .113f, .197f, .283f, .41f, .567f, .74f};
+        /* recordings with more noise than tone, or whose overtones lie beside the ground tone: only sung when there is nothing else (tools/voices/clean.py) */
+        static const int ROUGH[][2] = {{1, 2}, {3, 4}, {4, 4}, {5, 0}, {6, 0}, {6, 11}, {8, 1}, {8, 3}, {9, 5}, {9, 7}, {10, 4}, {11, 3}, {11, 5}, {12, 3}, {16, 4}, {16, 8}, {16, 10}, {17, 9}, {19, 5}, {19, 7}}; for (auto &q : ROUGH) if (q[0] < (int)singer.size() && q[1] < (int)singer[(size_t)q[0]].t.size()) singer[(size_t)q[0]].t[(size_t)q[1]].rough = true;
+        mend(); for (auto &g : singer) for (auto &t : g.t) { if (stop()) return false; swing(g, t); } seat.clear(); static const float BAR[7] = {0, .113f, .197f, .283f, .41f, .567f, .74f};
         for (int d = 0; d < DESKS; ++d) { first[d] = (int)seat.size(); const auto &D = DESK[d]; const int n = seatsOf(d); for (int i = 0; i < n; ++i) { Rng r((uint32_t)(d * 100 + i + 3)), two((uint32_t)(d * 100 + i / 2 + 59)); Seat s;      /* two and two stand alike on both sides, so that no side is louder */
             s.desk = d; s.rank = i; s.wom = ofWomen(d); const char c = D.who[i % D.n]; const int no = c >= 'a' ? c - 'a' + 10 : c - '0'; s.singer = no - 1 + (s.wom ? 11 : 0); s.from = BAR[D.from[i % D.n] - '0'];
             /* the first ones stand in the middle and to both sides: a few men are not a crowd in one corner */
@@ -72,6 +75,11 @@ private:
         for (auto &m : ALL) for (auto &g : singer) if (g.wom == (m.wom != 0)) for (auto &t : g.t) if (m.at >= t.at && m.at < t.at + t.n && (int)pcm[m.wom].size() >= t.at + t.n) {
             constexpr int W = 216, EDGE = 60; const double P = FS / (440 * std::exp2((t.k - 69) / 12)), D = std::ceil((2 * W + 4) / P) * P; auto &x = pcm[m.wom]; if (m.at - W - D < t.at + 8) continue;
             for (int i = -W; i <= W; ++i) { const double q = m.at + i - D; const int j = (int)q; const float z = (float)(q - j), *h = &sinc[(size_t)((int)(z * PH + .5f) * TAP)]; float y = 0; for (int n = 0; n < TAP; ++n) y += h[n] * (float)x[(size_t)(j - (TAP / 2 - 1) + n)]; const float c = std::min(1.f, (float)(W - std::abs(i)) / EDGE), w = c * c * (3 - 2 * c); auto &o = x[(size_t)(m.at + i)]; o = (int16_t)std::lround(std::clamp((float)o + w * (y - (float)o), -32767.f, 32767.f)); } }
+    }
+    void swing(const Singer &g, Tone &t)
+    {
+        const double f = 440 * std::exp2((t.k - 69) / 12.) / FS; const int W = (int)std::lround(1.5 / f), n = t.n / 60 + 2; const int16_t *x = pcm[g.wom].data() + t.at; t.turn.assign((size_t)n, 0.f); std::vector<float> c((size_t)(2 * W + 1)), s((size_t)(2 * W + 1)); for (int i = -W; i <= W; ++i) { const double w = .5 + .5 * std::cos(3.14159265358979 * i / (W + 1)), a = 6.283185307179586 * f * i; c[(size_t)(i + W)] = (float)(w * std::cos(a)); s[(size_t)(i + W)] = (float)(-w * std::sin(a)); }
+        double last = 0; for (int q = 0; q < n; ++q) { const int m = std::clamp(q * 60, W, std::max(W, t.n - W - 1)); float a = 0, b = 0; for (int i = 0; i <= 2 * W; ++i) { const float v = (float)x[m - W + i]; a += v * c[(size_t)i]; b += v * s[(size_t)i]; } double r = std::atan2(b, a) / 6.283185307179586 - f * m; r -= std::round(r - last); last = r; t.turn[(size_t)q] = (float)r; }
     }
     void shape(Seat &s, const Fft &fft)
     {

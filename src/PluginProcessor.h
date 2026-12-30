@@ -9,7 +9,7 @@
 #include "SwtdTuning.h"
 
 namespace gp {
-enum Param { MEN, WOMEN, CROWD, MOUTH, PRESS, SWELL, LIFE, NAVE, SIZE, VOL, RISE, FOLLOW, HOW, OCT, TONES, LEGATO, SONG, LEVEL, MPE, KEY, KIND, AUTO, SPLIT, NPARAM };
+enum Param { MEN, WOMEN, CROWD, MOUTH, PRESS, SWELL, LIFE, NAVE, SIZE, VOL, RISE, FOLLOW, HOW, OCT, TONES, LEGATO, SONG, LEVEL, MPE, KEY, KIND, AUTO, SPLIT, COLOUR, NPARAM };
 enum { F_OFF, F_CHORALE, F_GOSPEL, F_CANON };
 inline bool isSwitch(int p) { return p == LEGATO || p == MPE; }
 inline bool isChoice(int p) { return p >= FOLLOW && p != SPLIT; }
@@ -23,7 +23,7 @@ inline const Def DEF[NPARAM] = {
     { "nave", "NAVE", 0, 1, .60f }, { "size", "SIZE", 0, 1, .72f }, { "vol", "VOLUME", -30, 12, 0 }, { "rise", "RISE", 0, 1, 1 },
     { "follow", "FOLLOW", 0, 3, 1 }, { "how", "RISE MODE", 0, 1, 1 }, { "oct", "OCTAVE", 0, 1, 0 }, { "tones", "TONES", 0, 1, 0 }, { "legato", "LEGATO", 0, 1, 1 },
     { "song", "CHORDS", 0, 2, 0 }, { "level", "LEVEL", 0, 2, 1 }, { "mpe", "MPE", 0, 1, 0 }, { "key", "KEY", 0, 12, 0 }, { "kind", "SCALE", 0, scales::NSCALES - 1, 0 },
-    { "auto", "CHORDS FROM", 0, 1, 0 }, { "split", "MELODY FROM", 36, 84, 60 } };      /* who gives the chords for FOLLOW: the left hand below the split, or the choir itself */
+    { "auto", "CHORDS FROM", 0, 1, 0 }, { "split", "MELODY FROM", 36, 84, 60 }, { "colour", "SOUND", 0, 1, 0 } };      /* who gives the chords for FOLLOW: the left hand below the split, or the choir itself */
 struct Set { int p; float v; };
 struct Preset { const char *name; std::vector<Set> set; };      /* what is not named is the start value */
 inline const std::vector<Preset> &presets()
