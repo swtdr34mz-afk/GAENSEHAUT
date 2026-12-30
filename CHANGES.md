@@ -1,7 +1,9 @@
 # Changes
 
 ## Unreleased
-- [minor] FOLLOW listens to your left hand: keys below C3 give the chords, struck when and how you like (one finger is enough), the right hand sings the melody above them
+
+## 1.2
+- FOLLOW listens to your left hand: keys below C3 give the chords, struck when and how you like (one finger is enough), the right hand sings the melody above them
 - The choir that finds the chords by itself is still there: click the display, WHO GIVES THE CHORDS. Projects saved before keep it
 - CHORDS sets how the left hand's chords are stacked: as people stand, wide, or dark and close
 - Clearer high voices: nobody sings above the melody any more, the women shake less and stay in their range, and the rumble below every single voice is gone
