@@ -43,7 +43,7 @@ void ChoirProcessor::prepareToPlay(double sr, int)
 }
 void ChoirProcessor::controls()
 {
-    auto &c = *choir; auto &s = c.s; s.men = value(MEN); s.women = value(WOMEN); s.crowd = value(CROWD); s.mouth = value(MOUTH); s.press = value(PRESS); s.swell = value(SWELL); s.life = value(LIFE); s.nave = value(NAVE); s.size = value(SIZE); s.rise = value(RISE); s.asIPlay = whole(HOW) == 1; s.follow = whole(FOLLOW); s.hand = whole(AUTO) == 0; s.octave = 0; s.brief = whole(TONES) == 1; s.legato = value(LEGATO) > .5f; s.song = whole(SONG); s.level = whole(LEVEL); s.fixed = whole(KEY); s.scale = whole(KIND);
+    auto &c = *choir; auto &s = c.s; s.men = value(MEN); s.women = value(WOMEN); s.crowd = value(CROWD); s.mouth = value(MOUTH); s.press = value(PRESS); s.swell = value(SWELL); s.life = value(LIFE); s.nave = value(NAVE); s.size = value(SIZE); s.rise = value(RISE); s.asIPlay = whole(HOW) == 1; s.follow = whole(FOLLOW); s.hand = whole(AUTO) == 0; s.octave = whole(OCT); s.brief = whole(TONES) == 1; s.legato = value(LEGATO) > .5f; s.song = whole(SONG); s.level = whole(LEVEL); s.fixed = whole(KEY); s.scale = whole(KIND);
     s.expr += (juce::jlimit(0.f, 1.f, cc2 * cc11) - s.expr) * .10f; for (int k = 0; k < 128; k++) c.tuned[k] = tuning.connected() ? tuning.semis[k] : 0.f;
 }
 /* 128 more samples of the choir */
@@ -62,7 +62,7 @@ void ChoirProcessor::press(int n, float vel, int ch)
     auto &h = held[n]; if (h.down || h.waits) lift(n); if (tuning.skips(n)) return; const bool low = whole(AUTO) == 0 && whole(FOLLOW) != F_OFF && n < whole(SPLIT); const int tonic = juce::jmax(0, whole(KEY) - 1); auto t = scales::map(n, mapping(), whole(KIND), tonic);
     if (low) { if (!t.on) { t = scales::map(n - 1, mapping(), whole(KIND), tonic); t.key++; } h = { true, false, true, juce::jlimit(0, 127, t.key) }; if (made) choir->lowOn(h.engine, vel); return; }      /* the left hand: a chord. A black key is one there too, a borrowed one */
     if (!t.on) return;      /* not in the scale: silent */
-    h = { true, false, false, juce::jlimit(24, 96, t.key - 12 * whole(OCT)) }; if (made) choir->noteOn(h.engine, vel, ch);
+    h = { true, false, false, juce::jlimit(24, 96, t.key) }; if (made) choir->noteOn(h.engine, vel, ch);
 }
 void ChoirProcessor::lift(int n) { auto &h = held[n]; h.down = h.waits = false; for (int k = 0; k < 128; k++) if (k != n && (held[k].down || held[k].waits) && held[k].low == h.low && held[k].engine == h.engine) return; if (made) { if (h.low) choir->lowOff(h.engine); else choir->noteOff(h.engine); } }
 void ChoirProcessor::handle(const juce::MidiMessage &m)

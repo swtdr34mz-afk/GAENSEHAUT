@@ -18,7 +18,7 @@ static const swtd::TipText kTips[] = {
     { "FOLLOW", u8"Your left hand gives the chords, below C3: one or two fingers are enough, three or more are exactly your chord. The choir changes when you do. The right hand plays the melody. CHORALE: plain chords. GOSPEL: with sevenths. CANON: the women sing your melody again two bars after you, more men after four. Click the display to let the choir find the chords by itself." },
     { "CHORDS", u8"With your left hand: how the choir lays the chord. 1 as people stand, 2 wide, 3 dark and close. When the choir finds the chords itself: which round of chords it sings." },
     { "LEVEL", u8"How loud the choir under your melody is." },
-    { "OCTAVE", u8"What you play sounds one octave lower." },
+    { "OCTAVE", u8"The melody you play sounds one octave lower, also while you hold it. The chords of your left hand stay where they are." },
     { "TONES", u8"LONG: as long as you hold them. SHORT: struck, sung from real short tones." },
     { "LEGATO", u8"On: a new key while you hold the old one, and the same people go there, as singers do. Keys pressed together are a chord. Off: every key brings its own people." },
     { "MPE", u8"Pressure and bend for every finger on its own (bend range 48). Off: channel pressure and a bend of 2." },
