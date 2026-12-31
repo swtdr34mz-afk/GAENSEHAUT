@@ -1,11 +1,11 @@
 # Changes
 
 ## Unreleased
-- [minor] The tones flow into each other again: with LEGATO on, the whole voice slides to the next key together, and nobody stops and starts again. In 1.4 the sound dropped between two tones
+- [minor] A choir's own legato: with LEGATO on, everybody goes to the next tone a little in his own time and on his own way, softer while he moves, so that one tone melts into the next. No slide of the whole choir at once. It works for your melody, for the chords of your left hand and in the canon
 - Small gaps between two keys stay bound, you no longer have to overlap every key
-- Wide leaps sound natural: with overlapping keys they slide quickly and lightly, and if the first key is already up the next tone begins anew, without a slide
+- Wide leaps sound natural: with overlapping keys the singers go there quickly and lightly, and if the first key is already up the next tone begins anew, without a slide
 - A new church: the hall is a real room now, up to six seconds long. A held tone stands still in it, before it trembled, the more the higher SIZE was
-- Chords no longer slide from one to the next like a synthesizer, neither in the right hand nor in the left, and the pedal holds what you played. Only a single melody slides
+- Chords no longer slide from one to the next like a synthesizer, and the pedal holds what you played. With your left hand every singer walks to his next tone by himself
 - Chords in the right hand are sung by the whole choir, with the same number of people on every key. Before, the first key got seventeen and the third two
 - RISE with AS I PLAY: a tone you hold grows along now. Before it sank a little while RISE went up, and the next key jumped out
 - Every key is about equally loud in the church too, at every NAVE and SIZE. Before, some keys were up to 4 dB louder than their neighbours
