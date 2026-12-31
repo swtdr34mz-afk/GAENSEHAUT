@@ -3,8 +3,8 @@
 #include "SwtdHelp.h"
 
 static const swtd::TipText kTips[] = {
-    { "MEN", u8"How loud the men sing. In your melody they join an octave below the women, on every key alike: none with RISE down, half at 50, all at 100. Below G2 they carry the tune themselves." },
-    { "WOMEN", u8"How loud the women sing. They carry your melody as you play it, on every key from G2 up. At 0 the men sing it." },
+    { "MEN", u8"How loud the men sing. In your melody they join an octave below the women, on every key alike: none with RISE down, half at 50, all at 100. Far down, below C2, they carry the tune themselves." },
+    { "WOMEN", u8"How loud the women sing. They carry your melody as you play it, on every key from C2 up. At 0 the men sing it." },
     { "CROWD", u8"How many people sing. Down: one voice for every part. Up: about a hundred." },
     { "MOUTH", u8"From humming over Oh to a wide open Ah. RISE opens the mouths too, this moves the whole way." },
     { "PRESS", u8"How much the throats press when it gets loud. 0: they never do." },

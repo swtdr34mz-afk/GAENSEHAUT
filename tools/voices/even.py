@@ -12,23 +12,23 @@ def many(jobs):
     with ThreadPoolExecutor(os.cpu_count()) as p: return list(p.map(lambda j:one(*j),jobs))
 def neutral(): put({})
 def put(T):
-    f=lambda v:', '.join('%.3gf'%x if '.' in '%.3g'%x or 'e' in '%.3g'%x else '%.3g.f'%x for x in v);s='/* SPDX-License-Identifier: MPL-2.0\n * written by tools/voices/even.py: how many dB the church adds to a key or takes from it, against the others. [SIZE .35 .72 1][RISE .2 .7][key]; M: men from 30, W: women from 55, B: what is left when they sing a melody together */\n#pragma once\nnamespace gh { namespace wet\n{\n'
-    for who,name,n in((0,'M',43),(1,'W',30),(2,'B',30)): s+='static const float %s[3][2][%d] = {%s};\n'%(name,n,', '.join('{%s}'%', '.join('{%s}'%f(T.get((who,z,r),np.zeros(n))) for r in(0,1)) for z in(0,1,2)))
+    f=lambda v:', '.join('%.3gf'%x if '.' in '%.3g'%x or 'e' in '%.3g'%x else '%.3g.f'%x for x in v);s='/* SPDX-License-Identifier: MPL-2.0\n * written by tools/voices/even.py: how many dB the church adds to a key or takes from it, against the others. [SIZE .35 .72 1][RISE .2 .7][key]; M: men from 30, W: women from 48, B: what is left when they sing a melody together */\n#pragma once\nnamespace gh { namespace wet\n{\n'
+    for who,name,n in((0,'M',43),(1,'W',37),(2,'B',37)): s+='static const float %s[3][2][%d] = {%s};\n'%(name,n,', '.join('{%s}'%', '.join('{%s}'%f(T.get((who,z,r),np.zeros(n))) for r in(0,1)) for z in(0,1,2)))
     s+='} }\n';open(H+'/../../dsp/walls.h','w').write(s)
 p=H+'/../../dsp/choir.h';R={0:(.35,.6,.9),1:(.5,.7,.95),2:(.35,.6,.9)}
 ONLY='both' in sys.argv
 if not ONLY: neutral()
-for who,name,a,b,size in((0,'RM',30,72,43),(1,'RW',55,84,30),(2,'RB',55,84,31),(2,'RB',55,84,31)):      # the straight sound
+for who,name,a,b,size in((0,'RM',30,72,43),(1,'RW',48,84,37),(2,'RB',48,84,38),(2,'RB',48,84,38)):      # the straight sound
     if 'wet' in sys.argv or (ONLY and who<2): continue
     build();s=open(p).read();old=np.array([float(q.strip('f ')) for q in re.search(name+r'\[%d\] = \{(.*?)\};?'%size,s).group(1).split(',')]);l=np.mean(many([(who,a,b,r,0,.72) for r in R[who]]),0);n=len(l);print(name,'spread %.1f dB, off %.1f'%(np.ptp(l),np.abs(l-GOAL).max()),flush=True);q=np.pad(np.clip(old[:n]+GOAL-l,-9,9),(0,size-n),'edge');open(p,'w').write(re.sub(name+r'\[%d\] = \{.*?\}'%size,name+'[%d] = {%s}'%(size,', '.join('%.1ff'%x for x in q)),s))
 T={}
 if ONLY:
-    for who,name,n in((0,'M',43),(1,'W',30)):
+    for who,name,n in((0,'M',43),(1,'W',37)):
         v=np.array([float(x.strip('{} f')) for x in re.search(r' %s\[3\]\[2\]\[%d\] = (.*?);'%(name,n),open(H+'/../../dsp/walls.h').read()).group(1).split(',')]).reshape(3,2,n)
         for z in range(3):
             for r in(0,1): T[(who,z,r)]=v[z,r]
 put(T);build()
-for who,a,b in((0,30,72),(1,55,84),(2,55,84),(2,55,84)):
+for who,a,b in((0,30,72),(1,48,84),(2,48,84),(2,48,84)):
     if ONLY and who<2: continue
     if who==2: put(T);build()
     J=[(who,a,b,r,.0,.72) for r in(.2,.7)]+[(who,a,b,r,.6,z) for z in(.35,.72,1) for r in(.2,.7)];L=many(J)
