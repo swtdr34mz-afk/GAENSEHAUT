@@ -38,7 +38,7 @@ void ChoirProcessor::prepareToPlay(double sr, int)
     made = false; choir = std::make_unique<gh::Choir>(); choir->p.reserve(gh::Choir::MAXP); choir->gallery.prepare(); choir->nave.prepare(3.8f); same = std::abs(sr - 48000.0) < .5; stepBy = 48000.0 / sr; for (auto &r : ring) r.assign(RING, 0.f); wrote = 0; readAt = 0; if (voices->there()) { controls(); choir->prepare(&voices->tank); made = true; }
     const double cut = juce::jmin(1.0, sr / 48000.0) * .94; sincs.assign((PHASE + 1) * TAP, 0.f);
     for (int p = 0; p <= PHASE; p++) { double sum = 0; for (int t = 0; t < TAP; t++) { const double x = t - (TAP / 2 - 1) - (double)p / PHASE, y = juce::MathConstants<double>::pi * x * cut, w = .5 + .5 * std::cos(juce::MathConstants<double>::pi * juce::jlimit(-1.0, 1.0, x / (TAP / 2))); const double v = (std::abs(y) < 1e-9 ? 1.0 : std::sin(y) / y) * w; sincs[(size_t)(p * TAP + t)] = (float)v; sum += v; } for (int t = 0; t < TAP; t++) sincs[(size_t)(p * TAP + t)] /= (float)sum; }
-    for (auto &h : held) h = {}; pedal = false; cc2 = cc11 = 1; guard.prepare((float)sr, .74f); vol = juce::Decibels::decibelsToGain(value(VOL), -30.0f); asleep = 1 << 20; lightNow = 0; songPpq = 0;
+    for (auto &h : held) h = {}; pedal = false; cc2 = cc11 = 1; guard.prepare((float)sr, .89f); vol = juce::Decibels::decibelsToGain(value(VOL), -30.0f); asleep = 1 << 20; lightNow = 0; songPpq = 0;
     setLatencySamples((int)(sr * .002) + (same ? 0 : (int)(TAP / 2 / stepBy)));
 }
 void ChoirProcessor::controls()

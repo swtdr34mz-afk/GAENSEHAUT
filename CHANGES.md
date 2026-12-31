@@ -11,7 +11,8 @@
 - Every key is about equally loud in the church too, at every NAVE and SIZE. Before, some keys were up to 4 dB louder than their neighbours
 - No more line across the picture at the upper left when the light shines
 - Steadier loudness from tone to tone, also when playing fast
-- Going up, the men hand over to the women little by little instead of all at once
+- [minor] The same mixture on every key: the women sing your melody, the men join an octave below, as many as RISE says. None at 0, half at 50, all at 100. Before, the key decided who sang it, and every tone had another colour
+- Nothing pumps any more with RISE open: melody and chord no longer pull against each other, every tone stands from its first moment, and the output is not squeezed when you play hard
 - RISE no longer jumps to 100 % when you switch it to BY HAND: it goes on from where the choir is right now, and each mode remembers its own value. With AS I PLAY the display shows how far it has risen and how far it may go
 - A mod wheel or touch strip that stands high no longer holds RISE at the top: what you moved last counts
 - Fixed crackles with fast keys and wide leaps: singers who let go were cut off, or dragged along by the slide of the others

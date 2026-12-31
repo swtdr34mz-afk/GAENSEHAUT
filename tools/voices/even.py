@@ -19,7 +19,7 @@ p=H+'/../../dsp/choir.h';R={0:(.35,.6,.9),1:(.5,.7,.95),2:(.35,.6,.9)}
 ONLY='both' in sys.argv
 if not ONLY: neutral()
 for who,name,a,b,size in((0,'RM',30,72,43),(1,'RW',55,84,30),(2,'RB',55,84,31),(2,'RB',55,84,31)):      # the straight sound
-    if 'wet' in sys.argv or ONLY: continue
+    if 'wet' in sys.argv or (ONLY and who<2): continue
     build();s=open(p).read();old=np.array([float(q.strip('f ')) for q in re.search(name+r'\[%d\] = \{(.*?)\};?'%size,s).group(1).split(',')]);l=np.mean(many([(who,a,b,r,0,.72) for r in R[who]]),0);n=len(l);print(name,'spread %.1f dB, off %.1f'%(np.ptp(l),np.abs(l-GOAL).max()),flush=True);q=np.pad(np.clip(old[:n]+GOAL-l,-9,9),(0,size-n),'edge');open(p,'w').write(re.sub(name+r'\[%d\] = \{.*?\}'%size,name+'[%d] = {%s}'%(size,', '.join('%.1ff'%x for x in q)),s))
 T={}
 if ONLY:

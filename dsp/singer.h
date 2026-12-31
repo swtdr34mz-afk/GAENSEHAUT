@@ -16,8 +16,9 @@ constexpr float OWN = .5f, WAN = .5f, VIB = .6f, STR = .6f;      /* what is left
 constexpr float LOOSE = .08f, LOCK = .05f;                       /* so far off the common swing one may be (turns), so many seconds it takes to get back */
 constexpr float TOGETHER = .5f, WOMEN = .53f, ROUGHLY = 9;       /* how much voices add up beyond chance; women beside men, for the first guess of the loudness; the price of an unclean recording */
 constexpr float BLOOM = .15f, QUICK = 3, LETGO = 1, FADE = .32f, HOLDS = .11f, NEAR = 5.5f;                         /* the melody: less swelling, a quicker beginning; how long a key that is let go takes to die away; so many seconds a gap between two keys may last and is still bound; a leap wider than this only slides when the keys overlap */
-constexpr float EAR = .03f, EARS = .10f, HAND = .22f, EASY = .02f, REF = .009f, CHORD = .53f;      /* the ear for a line and for the chord (seconds), its hand: quick while a tone begins, then easy, or it irons all life out of a held one; what it aims at */
-constexpr float APART = .10f, DIM = 3, DIMS = .4f, DIMMEST = 7, NEARLY = .25f, HASTE = 1.8f, SHARP = .012f, PATIENT = 1.3f, LIFT = .6f, PACE = 1.12f, UNDER = .95f, SETTLE = .25f;      /* bound: how far apart (seconds) they leave; how much softer (dB, and dB for every semitone) each one is on the way; when he listens for the others again; how fast the melody goes to the next tone and the chord under it, 1 = as recorded */
+constexpr float EAR = .03f, EARS = .10f, HAND = .04f, EASY = .004f, LEAST = .65f, MOST = 1.5f, REF = .009f, CHORD = .53f;      /* the ear for a line and for the chord (seconds), its hand: quick while a tone begins, then easy, or it irons all life out of a held one; what it aims at */
+constexpr float APART = .10f, DIM = 3, DIMS = .4f, DIMMEST = 7, NEARLY = .25f, HASTE = 1.3f, SHARP = .012f, PATIENT = 1.3f, LIFT = .7f, PACE = 1.12f, UNDER = .95f, SETTLE = .30f;      /* bound: how far apart (seconds) they leave; how much softer (dB, and dB for every semitone) each one is on the way; when he listens for the others again; how fast the melody goes to the next tone and the chord under it, 1 = as recorded */
+constexpr float MENBELOW = .53f;                                   /* RISE open: so strong the men are an octave below a melody of the women */
 constexpr float SEND = .40f;                                      /* so much of a melody goes into the hall */
 constexpr float AIR1 = 7, AIR2 = 9, AIR3 = 1.5f;                 /* CLEAR: from 1650, 4600 and 330 Hz on */
 constexpr float HIGH = .40f, VIBW = .60f, SHAKE = .17f;
@@ -100,9 +101,9 @@ struct Person
         if (mode == SINGS || mode == ENDS) {
             t += DT; age += DT; if (mode == ENDS) since += DT;
             const float less = walkOn(); back = std::pow(10.f, less * .05f); here = arriving() ? here + DT : 0; K = key + off; now = K; if (moveIn > 0 && (moveIn -= DT) <= 0 && mode == SINGS) pick(key, true);
-            const float fr = t * 100, ed = std::clamp(1 - (fr - 45) / 30, 0.f, 1.f); if (ed > 0) K += at(first->p, 90, fr, 1 / 30.f) * .8f * ed;
+            const float fr = t * 100, ed = std::clamp(1 - (fr - 10) / 20, 0.f, 1.f); if (ed > 0) K += at(first->p, 90, fr, 1 / 30.f) * .5f * ed;
             A = at(first->l, 90, fr * 1.25f * h.quick, 1 / 3.f) * std::clamp(1 - (fr * h.quick - 60) / 30, 0.f, 1.f) ; const float shy = softer * std::exp(-t / 1.5f); A += shy;      /* who comes in later begins softly, but with the same colour as the others */ 
-            const float bl = h.bloom * (low ? .5f : 1.f) * (bound ? .30f : 1.f); A -= bl * std::exp(-age / bloomT) * (bound ? std::min(1.f, age / .1f) : 1.f); A += less; A += STR * sg * (ground ? .05f : low ? .3f : .7f) * h.life; K += (ground ? 0 : OWN * own * (low ? .4f : apart(key))) * h.life + WAN * wa * (low ? .022f : .045f * (.45f + .55f * apart(key))) * (ground ? .15f : 1.f) * h.life; target = smo((t - .030f) / .040f);      /* nobody begins with a step: that would be a click */
+            const float bl = h.bloom * (low ? .5f : 1.f) * (bound ? .30f : 1.f); A -= bl * std::exp(-age / bloomT) * (bound ? std::min(1.f, age / .1f) : 1.f); A += less; A += STR * sg * (ground ? .05f : low ? .3f : .7f) * h.life; K += (ground ? 0 : OWN * own * (low ? .4f : apart(key))) * h.life + WAN * wa * (low ? .022f : .045f * (.45f + .55f * apart(key))) * (ground ? .15f : 1.f) * h.life; target = smo((t - .0365f) / .034f);      /* nobody begins with a step: that would be a click */
             if (mode == ENDS && since > 0) { K -= .3f * smo(since / .3f); target *= 1 - smo(since / fall); if (since >= fall) mode = GONE; }
             else if (mode == SINGS && (ground && gone == 0 ? air : air -= DT) < 0) { gone += DT; target *= 1 - smo(gone / .28f); if (gone >= .28f) { mode = BREATHES; wait = .16f + .20f * r.uni(); gone = 0; } } else gone = 0;
             dy = std::clamp(w.dyn + w.push * .3f + .05f * fo, 0.f, 1.f); pr = h.press * will * smo((dy - .60f) / .32f); op = std::clamp(w.open + .07f * opNote + .05f * on + .22f * pr, 0.f, 1.f); const float q = dy * std::clamp(1 + std::clamp(A - shy, -12.f, 0.f) / 14, 0.f, 1.f); full = std::pow(10.f, (dy - 1) * .55f); mix(q, pr, op); A += (dy - 1) * 11; }
@@ -111,7 +112,7 @@ struct Person
             dy = force9; const float q = dy * std::clamp(1 + std::clamp(A, -14.f, 0.f) / 20, 0.f, 1.f); op = std::clamp(w.open + .05f * opNote + .10f * std::clamp(1 + A / 14, -1.f, 0.f), 0.f, 1.f); mix(q, 0, op); A += (dy - 1) * 13; }
         const float a1 = target > 0 ? std::pow(10.f, A * .05f) * target : 0; float goal = std::max(a1, tail); if (goal < 1e-5f) goal = 0; loud = goal * level;
         K += w.bend; if (mode == GONE || mode == WAITS || mode == BREATHES) K = now + w.bend;
-        if (locked && mode == SINGS && arriving()) { const double hz = 440 * std::exp2((K - 69) / 12.); double e = swing() - lead - LOOSE * h.life * (.8f * loose + .7f * wa); e -= std::round(e); const float reach = .16f + SETTLE * std::max(0.f, 1 - here / .25f); if (t < .0345f && alt < 0) { const double P = FS / (440 * std::exp2((toneOf().k - 69) / 12.)); pos -= e * P; if (pos < 14) pos += P; e = 0; }      /* (still silent: he takes the right place at once) */ K -= std::clamp((float)(17.312 * e / (LOCK * hz)), -reach, reach); }
+        if (locked && mode == SINGS && arriving()) { const double hz = 440 * std::exp2((K - 69) / 12.); double e = swing() - lead - LOOSE * h.life * (.8f * loose + .7f * wa); e -= std::round(e); const float reach = .16f + SETTLE * std::max(0.f, 1 - std::min(here, age) / .6f); if (t < .0372f && alt < 0) { const double P = FS / (440 * std::exp2((toneOf().k - 69) / 12.)); pos -= e * P; if (pos < 14) pos += P; e = 0; }      /* (still silent: he takes the right place at once) */ K -= std::clamp((float)(17.312 * e / (LOCK * hz)), -reach, reach); }
         voice(K, VIB * (wom ? VIBW * h.life : (ground ? .08f : low ? .24f : .68f) * h.life), goal); amp = goal; throat(o, lowShare); return true;
     }
     float key = 48;
@@ -119,7 +120,7 @@ private:
     static float at(const int8_t *c, int n, float x, float s) { if (x <= 0) return c[0] * s; if (x >= (float)n - 1) return c[n - 1] * s; const int i = (int)x; return (c[i] + (c[i + 1] - c[i]) * (x - (float)i)) * s; }
     void start()
     {
-        key = to; off = 0; way = nullptr; here = 9; back = 1; now = key; moveIn = 0; t = again ? 0 : .03f; age = 0; bound = false; gone = 0; if (again) { mode = BRIEF; } else { mode = SINGS; first = &tank->begin[seat->wom][(size_t)(r.uni() * (float)tank->begin[seat->wom].size()) % tank->begin[seat->wom].size()]; bloomT = .30f + .25f * r.uni(); opNote = r.gauss(); air = 6.5f + 5 * r.uni(); }
+        key = to; off = 0; way = nullptr; here = 9; back = 1; now = key; moveIn = 0; due = 0; t = again ? 0 : .03f; age = 0; bound = false; gone = 0; if (again) { mode = BRIEF; } else { mode = SINGS; first = &tank->begin[seat->wom][(size_t)(r.uni() * (float)tank->begin[seat->wom].size()) % tank->begin[seat->wom].size()]; bloomT = .30f + .25f * r.uni(); opNote = r.gauss(); air = 6.5f + 5 * r.uni(); }
         pick(key, amp > 1e-4f || tail > 1e-4f);
     }
     const Tone &toneOf() const { return tank->singer[(size_t)seat->singer].t[(size_t)tone]; }
