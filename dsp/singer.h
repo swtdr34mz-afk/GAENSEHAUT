@@ -57,7 +57,7 @@ struct Person
     void change()
     {
         if (next < 0 || (hold -= DT) > 0) return; if (alt >= 0) { xf = std::max(xf, 1 / (.030f * FS)); return; }      /* (still busy with the change before: that one is finished first, quickly) */
-        was = key; key = next; next = -1; here = 0; scoop = (key > was ? -1 : 1) * std::min(4.f, SCOOP + m().reach * std::abs(key - was)) * r.uni(); pick(key, true); const Tone &q = tank->singer[(size_t)seat->singer].t[(size_t)alt]; if (locked) { double e = q.at9(altPos) + mouthTurn - lead - m().loose * lifeNow * (.8f * loose + .7f * wander.p[1]); e -= std::round(e); const double P = FS / (440 * std::exp2((q.k - 69) / 12.)); altPos -= e * P; if (altPos < 14) altPos += P; } laps = true; gait = &m(); xf = 1 / (lap * FS);
+        was = key; key = next; next = -1; here = 0; scoop = (key > was ? -1 : 1) * std::min(4.f, SCOOP + m().reach * std::abs(key - was)) * r.uni(); pick(key, true); const Tone &q = tank->singer[(size_t)seat->singer].t[(size_t)alt]; if (locked) { double e = q.at9(altPos) + mouthTurn - lead - (tune ? m().loose * lifeNow : 0.f) * (.8f * loose + .7f * wander.p[1]); e -= std::round(e); const double P = FS / (440 * std::exp2((q.k - 69) / 12.)); altPos -= e * P; if (altPos < 14) altPos += P; } laps = true; gait = &m(); xf = 1 / (lap * FS);
     }
     bool arriving() const { return next < 0; }
     const Manner *gait = &CHORDS;      /* (kept until he is there, even if he is given to another line meanwhile) */ bool tune = false; const Manner &m() const { return tune ? MELODY : CHORDS; } float lifeNow = 1, next = -1, hold = 0, lap = .2f, was = 48, scoop = 0, here = 9, behind = 0; bool laps = false;
