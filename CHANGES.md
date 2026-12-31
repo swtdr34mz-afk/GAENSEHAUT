@@ -1,7 +1,8 @@
 # Changes
 
 ## Unreleased
-- [minor] A choir's own legato: with LEGATO on nobody slides any more. The new tone comes in while the last one still sounds under it, some singers a little sooner than others, and it never gets softer in between. The same for your melody, for the chords of your left hand and in the canon
+- [minor] A choir's own legato: with LEGATO on nobody slides any more. The new tone comes in while the last one still fades under it, some singers a little sooner than others. The same for your melody, for the chords of your left hand and in the canon
+- [minor] The melody is sung by people, not by one voice: everybody keeps a little of his own, and the women open their mouths to a bright Ah. Before, a melody on top sounded like a flute
 - Small gaps between two keys stay bound, you no longer have to overlap every key
 - Wide leaps sound natural: with overlapping keys the singers go there quickly and lightly, and if the first key is already up the next tone begins anew, without a slide
 - A new church: the hall is a real room now, up to six seconds long. A held tone stands still in it, before it trembled, the more the higher SIZE was

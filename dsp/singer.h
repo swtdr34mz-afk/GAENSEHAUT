@@ -17,8 +17,12 @@ constexpr float OWN = .5f, WAN = .5f, VIB = .6f, STR = .6f;      /* what is left
 constexpr float LOOSE = .08f, LOCK = .05f;                       /* so far off the common swing one may be (turns), so many seconds it takes to get back */
 constexpr float TOGETHER = .5f, WOMEN = .53f, ROUGHLY = 9;       /* how much voices add up beyond chance; women beside men, for the first guess of the loudness; the price of an unclean recording */
 constexpr float BLOOM = .15f, QUICK = 3, LETGO = 1, FADE = .32f, HOLDS = .11f, NEAR = 5.5f;                         /* the melody: less swelling, a quicker beginning; how long a key that is let go takes to die away; so many seconds a gap between two keys may last and is still bound; a leap wider than this is only bound when the keys overlap */
-constexpr float EAR = .03f, EARS = .10f, HAND = .05f, EASY = .015f, LEAST = .5f, MOST = 2.0f, REF = .009f, CHORD = .53f;      /* the ear for a line and for the chord (seconds), its hand: quick while a tone begins, then easy, or it irons all life out of a held one; what it aims at */
-constexpr float APART = .06f, LAP = .32f, SCOOP = .50f, REACH = 0.0f, SLIP = .05f, UNDERLAP = 1.0f, FREE = 0.0f, SPREAD = 1.0f, SHAKES = 1.0f, AHH = 0.0f, RING = 0.0f, GLOW = 0.0f, RISES = .36f, HASTE = 1.3f, PACE = 1, UNDER = .85f, SETTLE = .30f;      /* bound: how far apart (seconds) they leave; how long the last tone goes on under the new one; from how far (semitones) one reaches for it; faster after a gap; how fast the melody goes and the chord under it; how firmly they listen for each other at first */
+constexpr float EAR = .03f, EARS = .10f, HAND = .12f, EASY = .015f, LEAST = .5f, MOST = 2.0f, REF = .009f, CHORD = .53f;      /* the ear for a line and for the chord (seconds), its hand: quick while a tone begins, then easy, or it irons all life out of a held one; what it aims at */
+/* how a singer goes to the next tone and how closely he keeps to the others: the chord under a melody (as the owner likes it), and the melody (measured on his recordings of a women's choir) */
+struct Manner { float apart, lap, rises, under, reach, slip, loose, spread, vib; };      /* seconds between the first and the last who leaves; how long the last tone goes on; in which part of it the new one is there; how early the last one is gone; how far he reaches for it from the last tone; for how long (seconds); how far off the common swing he may be (turns); how much of his own pitch he keeps, and of his vibrato */
+constexpr Manner CHORDS = {.06f, .32f, .36f, 1, 0, .05f, .08f, 1, 1}, MELODY = {.07f, .20f, .45f, 1.10f, .25f, .04f, .30f, 1, .67f};      /* loose: at .08 all of them were one voice, a flute; quite free they fluttered; .30 is as steady and as alive as the recording */
+constexpr float SCOOP = .50f, HASTE = 1.3f, PACE = 1, UNDER = .85f, SETTLE = .30f;      /* so many semitones everybody may miss the new tone by at first; faster after a gap; how fast the melody goes and the chord under it; how firmly they listen for each other at first */
+constexpr float AHH = .30f, RING = 6, GLOW = 6;      /* the women open their mouths for a melody: so much wider with RISE down, and so many dB more at 1100 and from 2300 Hz on */
 constexpr int WLOW = 48;      /* so low the women carry a melody (their deepest recordings are a few semitones higher, the voice alone is moved, not the mouth) */
 constexpr float MENBELOW = .53f;                                   /* RISE open: so strong the men are an octave below a melody of the women */
 constexpr float SEND = .40f;                                      /* so much of a melody goes into the hall */
@@ -46,17 +50,17 @@ struct Person
     void go(float k, float in, const Habit &h, float pace)
     {
         if (mode == WAITS || mode == BREATHES) { to = k; return; } if (mode != SINGS) { begin(k, in, h); return; }
-        to = k; if (std::abs(k - key) < .05f) { next = -1; return; } next = k; bound = true; hold = std::max(in + APART * r.uni() / pace, behind * DT); lap = LAP * (.85f + .3f * r.uni()) / pace;
+        to = k; if (std::abs(k - key) < .05f) { next = -1; return; } next = k; bound = true; hold = std::max(in + m().apart * r.uni() / pace, behind * DT); lap = m().lap * (.85f + .3f * r.uni()) / pace;
     }
     /* there at once */
-    void hurry() { if (next > 0) { hold = behind * DT; lap = LAP / 2.5f; } }
+    void hurry() { if (next > 0) { hold = behind * DT; lap = m().lap / 2.5f; } }
     void change()
     {
         if (next < 0 || (hold -= DT) > 0) return; if (alt >= 0) { xf = std::max(xf, 1 / (.030f * FS)); return; }      /* (still busy with the change before: that one is finished first, quickly) */
-        was = key; key = next; next = -1; here = 0; scoop = (key > was ? -1 : 1) * std::min(4.f, SCOOP + REACH * std::abs(key - was)) * r.uni(); pick(key, true); const Tone &q = tank->singer[(size_t)seat->singer].t[(size_t)alt]; if (locked) { double e = q.at9(altPos) + mouthTurn - lead; e -= std::round(e); const double P = FS / (440 * std::exp2((q.k - 69) / 12.)); altPos -= e * P; if (altPos < 14) altPos += P; } laps = true; xf = 1 / (lap * FS);
+        was = key; key = next; next = -1; here = 0; scoop = (key > was ? -1 : 1) * std::min(4.f, SCOOP + m().reach * std::abs(key - was)) * r.uni(); pick(key, true); const Tone &q = tank->singer[(size_t)seat->singer].t[(size_t)alt]; if (locked) { double e = q.at9(altPos) + mouthTurn - lead; e -= std::round(e); const double P = FS / (440 * std::exp2((q.k - 69) / 12.)); altPos -= e * P; if (altPos < 14) altPos += P; } laps = true; gait = &m(); xf = 1 / (lap * FS);
     }
     bool arriving() const { return next < 0; }
-    bool tune = false; float next = -1, hold = 0, lap = .2f, was = 48, scoop = 0, here = 9, behind = 0; bool laps = false;
+    const Manner *gait = &CHORDS;      /* (kept until he is there, even if he is given to another line meanwhile) */ bool tune = false; const Manner &m() const { return tune ? MELODY : CHORDS; } float next = -1, hold = 0, lap = .2f, was = 48, scoop = 0, here = 9, behind = 0; bool laps = false;
     float leave = .66f;      /* how fast he lets go of the last tone when he goes to another line: in a chord one sooner, one later, so that the old and the new one flow into each other */
     float present = 0; int lastLine = -1; float full = 1;      /* how loud he is once he has settled */
     float now = 48;
@@ -84,9 +88,9 @@ struct Person
         const float wa = wander.next(r), sg = strength.next(r), on = opening.next(r), fo = force.next(r); const bool low = key < 49.5f;
         if (mode == SINGS || mode == ENDS) {
             t += DT; age += DT; if (mode == ENDS) since += DT;
-            if (mode == SINGS) change(); here += DT; K = key + scoop * std::exp(-here / SLIP); now = laps ? K + (was - key) * (1 - smo(u / .45f)) : K; const float fr = t * 100, ed = std::clamp(1 - (fr - 10) / 20, 0.f, 1.f); if (ed > 0) K += at(first->p, 90, fr, 1 / 30.f) * .5f * ed;
+            if (mode == SINGS) change(); here += DT; K = key + scoop * std::exp(-here / m().slip); now = laps ? K + (was - key) * (1 - smo(u / gait->rises)) : K; const float fr = t * 100, ed = std::clamp(1 - (fr - 10) / 20, 0.f, 1.f); if (ed > 0) K += at(first->p, 90, fr, 1 / 30.f) * .5f * ed;
             A = at(first->l, 90, fr * 1.25f * h.quick, 1 / 3.f) * std::clamp(1 - (fr * h.quick - 60) / 30, 0.f, 1.f) ; const float shy = softer * std::exp(-t / 1.5f); A += shy;      /* who comes in later begins softly, but with the same colour as the others */ 
-            const float bl = h.bloom * (low ? .5f : 1.f) * (bound ? .30f : 1.f); A -= bl * std::exp(-age / bloomT) * (bound ? std::min(1.f, age / .1f) : 1.f); A += STR * sg * (ground ? .05f : low ? .3f : .7f) * h.life; K += (ground ? 0 : (tune ? SPREAD : 1) * OWN * own * (low ? .4f : apart(key))) * h.life + WAN * wa * (low ? .022f : .045f * (.45f + .55f * apart(key))) * (ground ? .15f : 1.f) * h.life; target = smo((t - .0365f) / .034f);      /* nobody begins with a step: that would be a click */
+            const float bl = h.bloom * (low ? .5f : 1.f) * (bound ? .30f : 1.f); A -= bl * std::exp(-age / bloomT) * (bound ? std::min(1.f, age / .1f) : 1.f); A += STR * sg * (ground ? .05f : low ? .3f : .7f) * h.life; K += (ground ? 0 : m().spread * OWN * own * (low ? .4f : apart(key))) * h.life + WAN * wa * (low ? .022f : .045f * (.45f + .55f * apart(key))) * (ground ? .15f : 1.f) * h.life; target = smo((t - .0365f) / .034f);      /* nobody begins with a step: that would be a click */
             if (mode == ENDS && since > 0) { K -= .3f * smo(since / .3f); target *= 1 - smo(since / fall); if (since >= fall) mode = GONE; }
             else if (mode == SINGS && (ground && gone == 0 ? air : air -= DT) < 0) { gone += DT; target *= 1 - smo(gone / .28f); if (gone >= .28f) { mode = BREATHES; wait = .16f + .20f * r.uni(); gone = 0; } } else gone = 0;
             dy = std::clamp(w.dyn + w.push * .3f + .05f * fo, 0.f, 1.f); pr = h.press * will * smo((dy - .60f) / .32f); op = std::clamp(w.open + .07f * opNote + .05f * on + .22f * pr, 0.f, 1.f); const float q = dy * std::clamp(1 + std::clamp(A - shy, -12.f, 0.f) / 14, 0.f, 1.f); full = std::pow(10.f, (dy - 1) * .55f); mix(q, pr, op); A += (dy - 1) * 11; }
@@ -95,10 +99,10 @@ struct Person
             dy = force9; const float q = dy * std::clamp(1 + std::clamp(A, -14.f, 0.f) / 20, 0.f, 1.f); op = std::clamp(w.open + .05f * opNote + .10f * std::clamp(1 + A / 14, -1.f, 0.f), 0.f, 1.f); mix(q, 0, op); A += (dy - 1) * 13; }
         const float a1 = target > 0 ? std::pow(10.f, A * .05f) * target : 0; float goal = std::max(a1, tail); if (goal < 1e-5f) goal = 0; loud = goal * level;
         K += w.bend; if (mode == GONE || mode == WAITS || mode == BREATHES) K = now + w.bend;
-        if (locked && mode == SINGS && arriving()) { const double hz = 440 * std::exp2((K - 69) / 12.); double e = swing() - lead - LOOSE * h.life * (.8f * loose + .7f * wa); e -= std::round(e); const float reach = .16f + SETTLE * std::max(0.f, 1 - std::min(here, age) / .6f); if (t < .0372f && alt < 0) { const double P = FS / (440 * std::exp2((toneOf().k - 69) / 12.)); pos -= e * P; if (pos < 14) pos += P; e = 0; }      /* (still silent: he takes the right place at once) */ K -= std::clamp((float)(17.312 * e / (LOCK * hz)), -reach, reach); }
-        voice(K, (tune ? SHAKES : 1) * VIB * (wom ? VIBW * h.life : (ground ? .08f : low ? .24f : .68f) * h.life), goal); amp = goal; throat(o, lowShare); if (tune && wom && RING > 0) { if (!lit) { lit = true; open9[0].peak(1100, FS, RING, .9f); open9[1].shelf(2300, FS, GLOW); } for (int i = 0; i < Q; ++i) o[i] = open9[1].run(open9[0].run(o[i])); } return true;
+        if (locked && mode == SINGS && arriving()) { const double hz = 440 * std::exp2((K - 69) / 12.); double e = swing() - lead - m().loose * h.life * (.8f * loose + .7f * wa); e -= std::round(e); const float reach = .16f + SETTLE * std::max(0.f, 1 - std::min(here, age) / .6f); if (t < .0372f && alt < 0) { const double P = FS / (440 * std::exp2((toneOf().k - 69) / 12.)); pos -= e * P; if (pos < 14) pos += P; e = 0; }      /* (still silent: he takes the right place at once) */ K -= std::clamp((float)(17.312 * e / (LOCK * hz)), -reach, reach); }
+        voice(K, m().vib * VIB * (wom ? VIBW * h.life : (ground ? .08f : low ? .24f : .68f) * h.life), goal); amp = goal; throat(o, lowShare); return true;
     }
-    Biquad open9[2]; bool lit = false; float key = 48;
+    Biquad open9[2]; bool ready9 = false; float lit = 0; float key = 48;
 private:
     static float at(const int8_t *c, int n, float x, float s) { if (x <= 0) return c[0] * s; if (x >= (float)n - 1) return c[n - 1] * s; const int i = (int)x; return (c[i] + (c[i + 1] - c[i]) * (x - (float)i)) * s; }
     void start()
@@ -123,11 +127,11 @@ private:
         const auto &S = tank->singer[(size_t)seat->singer]; const int16_t *pcm = tank->pcm[seat->wom].data(); const Tone *q = &S.t[(size_t)tone]; float *x = past + NLOW; constexpr float UNIT = 1 / (32767.f * .04f);
         /* near its end he goes on somewhere else in the same tone, in step */
         if (alt < 0) { const double end = q->n - 14 - .13 * FS * 1.35; if (pos > end) { const double P = FS / (440 * std::exp2((q->k - 69) / 12)), span = std::max(1., q->n - 28 - 2.4 * .13 * FS); double p = pos + std::round((14 + r.uni() * span * .45 - pos) / P) * P; while (p < 14) p += P; alt = tone; altPos = p; u = 0; xf = 1 / (.13f * FS); same = true; } }
-        const Tone *z = alt >= 0 ? &S.t[(size_t)alt] : nullptr; const float ga9 = tamed(*q, g), gb9 = z ? tamed(*z, g) : 0; const float w = z ? smo(u) : 0; const float K0 = laps && z ? was : K; double a = std::exp2((K0 + ga9 * dev(*q, pos) * (z && same ? 1 - w : 1) + (z && same ? gb9 * w * dev(*z, altPos) : 0) - q->k) / 12), b = z ? same ? a : std::exp2((K + gb9 * dev(*z, altPos) - z->k) / 12) : 0; if (stepA <= 0) stepA = a; if (stepB <= 0 || u == 0) stepB = b;
+        const Tone *z = alt >= 0 ? &S.t[(size_t)alt] : nullptr; const float ga9 = tamed(*q, g), gb9 = z ? tamed(*z, g) : 0; const float w = z ? smo(u) : 0; const float K0 = laps && z ? was : K, rs = gait->rises, un = gait->under; double a = std::exp2((K0 + ga9 * dev(*q, pos) * (z && same ? 1 - w : 1) + (z && same ? gb9 * w * dev(*z, altPos) : 0) - q->k) / 12), b = z ? same ? a : std::exp2((K + gb9 * dev(*z, altPos) - z->k) / 12) : 0; if (stepA <= 0) stepA = a; if (stepB <= 0 || u == 0) stepB = b;
         const double da = (a - stepA) / Q, db = (b - stepB) / Q; const float ga = (goal - amp) / Q; float am = amp; double ia = stepA, ib = stepB; const int16_t *pa = pcm + q->at, *pb = z ? pcm + z->at : nullptr; const double ea = q->n - 12;
         for (int i = 0; i < Q; ++i) {
-            am += ga; ia += da; float v = pos < ea ? read(pa, pos) : 0; pos += ia;
-            if (z) { ib += db; const float y = altPos < z->n - 12 ? read(pb, altPos) : 0; altPos += ib; u = std::min(1.f, u + xf); if (laps) { const float c = u < RISES ? smo(u * (1 / RISES)) : 1, d = 1 - smo(u * UNDERLAP); v = d * v + c * y; } else { const float c = u * u * (3 - 2 * u), d = 1 - c; v = (d * v + c * y) / std::sqrt(d * d + c * c + (same ? 1.2f : .5f) * d * c); } }
+            am += ga; ia += da; float v = pos < ea ? read(pa, pos) : 0; if (z && pos > ea - 360) v *= pos < ea ? (float)(ea - pos) * (1 / 360.f) : 0; /* (his recording may be over before he has let go: then it ends softly) */ pos += ia;
+            if (z) { ib += db; const float y = altPos < z->n - 12 ? read(pb, altPos) : 0; altPos += ib; u = std::min(1.f, u + xf); if (laps) { const float c = u < rs ? smo(u / rs) : 1, d = 1 - smo(u * un); v = d * v + c * y; } else { const float c = u * u * (3 - 2 * u), d = 1 - c; v = (d * v + c * y) / std::sqrt(d * d + c * c + (same ? 1.2f : .5f) * d * c); } }
             x[i] = v * am * UNIT; }
         stepA = a; stepB = b; if (z && u >= 1) { tone = alt; pos = altPos; stepA = b; alt = -1; stepB = 0; laps = false; }
     }
@@ -143,14 +147,20 @@ private:
         const float *x = past + NLOW; const int T = taps; rest = goalHeard() ? NLOW : rest - Q;
         for (int c = 0; c < Q; c += 16) { for (int i = 0; i < T; ++i) h9[i] += dh[i]; float y[16] = {}; for (int j = 0; j < T; ++j) { const float h = h9[j]; const float *s = x + c - j; for (int i = 0; i < 16; ++i) y[i] += h * s[i]; } std::memcpy(o + c, y, sizeof y); }
         std::memmove(past, past + Q, sizeof(float) * NLOW);
-        clean(o);
+        clean(o); shine(o);
         /* deep down only one man of a line sings the ground, straight; the others lie above it: many of them there would beat against each other */
         const float lo = smo((51.f - now) / 3.f); if (lo > 0 || lowState > 0) { const float l0 = lowState, dl = (lo - l0) / Q, g0 = groundNow, dg = ((ground ? lowShare : 0.f) - g0) * .08f / Q; for (int i = 0; i < Q; ++i) { const float v = o[i], hi = hp[1].run(hp[0].run(v)), b = lp[1].run(lp[0].run(v)), l = l0 + dl * (float)i; o[i] = v + l * (hi + b * (g0 + dg * (float)i) - v); } lowState = lo; groundNow = g0 + dg * Q; } else for (auto *q : {hp, lp}) { q[0].clear(); q[1].clear(); }
     }
     /* what the microphone heard below his tone (the room, his breath, the floor) stays out: many of them together made the high voices muddy */
     void clean(float *o) { if (underAt < 0 || std::fabs(now - underAt) > .25f) { underAt = now; for (auto &q : under) q.pass(.55f * 440 * std::exp2((now - 69) / 12), FS, true); } for (int i = 0; i < Q; ++i) o[i] = under[1].run(under[0].run(o[i])); }
+    /* the open mouth of a melody. It opens and closes softly when somebody goes from the chord to the melody; its last ringing belongs to this tone and never to the next one */
+    void shine(float *o)
+    {
+        if (!seat->wom || (!tune && lit <= .001f)) { lit = 0; return; } if (!ready9) { ready9 = true; open9[0].peak(1100, FS, RING, .9f); open9[1].shelf(2300, FS, GLOW); }
+        const float to = lit + ((tune ? 1.f : 0.f) - lit) * .08f, dl = (to - lit) / Q; for (int i = 0; i < Q; ++i) { const float y = open9[1].run(open9[0].run(o[i])); o[i] += (lit + dl * (float)i) * (y - o[i]); } lit = to;
+    }
     bool goalHeard() const { return amp > 0 || mode != GONE; }
-    bool flush(float *o) { if (rest <= 0) { fresh = true; due = 0; stepA = stepB = 0; underAt = -1; under[0].clear(); under[1].clear(); if (lowState > 0) { lowState = 0; hp[0].clear(); hp[1].clear(); lp[0].clear(); lp[1].clear(); } return false; } std::memset(past + NLOW, 0, sizeof(float) * Q); const int m = mode; mode = GONE; throat(o, 0); mode = m; return true; }
+    bool flush(float *o) { if (rest <= 0) { fresh = true; due = 0; stepA = stepB = 0; underAt = -1; under[0].clear(); under[1].clear(); open9[0].clear(); open9[1].clear(); lit = tune ? 1.f : 0.f; if (lowState > 0) { lowState = 0; hp[0].clear(); hp[1].clear(); lp[0].clear(); lp[1].clear(); } return false; } std::memset(past + NLOW, 0, sizeof(float) * Q); const int m = mode; mode = GONE; throat(o, 0); mode = m; return true; }
     float me = 0, own = 0, will = 1, wait = 0, to = 48,  t = 0, age = 0, since = 0, fall = .25f, softer = 0, tail = 0, amp = 0, air = 9, gone = 0, bloomT = .4f, opNote = 0, stretch = 1, force9 = .5f, f = 0, speed = 1; bool bound = false, again = false, same = true, fresh = true;
     const Begin *first = nullptr; const Short *shape = nullptr; Slow wander, strength, opening, force; int tone = 0, alt = -1, due = 0, taps = NTAP, last = 0, rest = 0; double pos = 14, altPos = 0, stepA = 0, stepB = 0; float u = 0, xf = .001f, wd[3] = {1, 0, 0}, wo = 0, pn = 0, lowState = 0, groundNow = 0; Biquad hp[2], lp[2], under[2]; float underAt = -1;
     alignas(16) float past[NLOW + Q], h9[NLOW] = {}, dh[NLOW] = {};
