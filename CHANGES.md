@@ -10,7 +10,7 @@
 - RISE with AS I PLAY: a tone you hold grows along now. Before it sank a little while RISE went up, and the next key jumped out
 - Every key is about equally loud in the church too, at every NAVE and SIZE. Before, some keys were up to 4 dB louder than their neighbours
 - No more line across the picture at the upper left when the light shines
-- Steadier loudness from tone to tone, also when playing fast, and velocity makes a smaller difference
+- Steadier loudness from tone to tone, also when playing fast
 - Going up, the men hand over to the women little by little instead of all at once
 - RISE no longer jumps to 100 % when you switch it to BY HAND: it goes on from where the choir is right now, and each mode remembers its own value. With AS I PLAY the display shows how far it has risen and how far it may go
 - A mod wheel or touch strip that stands high no longer holds RISE at the top: what you moved last counts
