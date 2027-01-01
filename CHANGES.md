@@ -1,9 +1,11 @@
 # Changes
 
 ## Unreleased
-- [minor] A new choir. The recordings of the twenty singers sing as they are now, with their own vibrato, breath and unrest. Before, they were taken apart and put together again, and that sounded like a synthesizer
+
+## 1.5
+- A new choir. The recordings of the twenty singers sing as they are now, with their own vibrato, breath and unrest. Before, they were taken apart and put together again, and that sounded like a synthesizer
 - Your projects with GÄNSEHAUT sound different from now on: all controls are the same, the choir behind them is not
-- [minor] Everybody has one voice. Nobody sings two tones at once any more: when your melody goes on, each singer goes over to the next tone with a recording of himself singing just that step, some a little sooner than others. Fast melodies stay clear
+- Everybody has one voice. Nobody sings two tones at once any more: when your melody goes on, each singer goes over to the next tone with a recording of himself singing just that step, some a little sooner than others. Fast melodies stay clear
 - No organ under it: the men no longer double your melody an octave below, and the deep pedal tone under the chords is gone. The women sing your melody, all on the key you play, the men the lower voices and everything below G2
 - A new church, worked out for every place on the steps, with a real hall behind it, up to six seconds long
 - RISE brings more people who also sing stronger, without a jump, and nothing pumps against anything. With AS I PLAY a tone you hold grows along
