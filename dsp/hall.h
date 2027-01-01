@@ -4,7 +4,7 @@
  * The answer is noise that dies away, the deep ones slowly, the high ones soon, left and right related in the deep as in a real nave. It is
  * played by folding in steps of 512 at 24 kHz (every part lies in the middle of its frame with room before and behind, or the seams would tick); SIZE only changes how fast every part of it dies away, so it can be turned while it sounds. */
 #pragma once
-#include "voices.h"
+#include "base.h"
 #include <complex>
 namespace gh
 {

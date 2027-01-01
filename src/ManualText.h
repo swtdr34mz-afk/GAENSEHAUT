@@ -3,9 +3,9 @@
 #include "SwtdHelp.h"
 
 static const swtd::ManLine kManual[] = {
-    { 'P', "A choir of up to a hundred people. Their voices come from recordings of twenty real singers, cut into voice and mouth, so every one of them can sing any tone and open the mouth as you like.", "" },
+    { 'P', "A choir of up to sixty people, out of the recordings of twenty real singers. Each of them has one voice and sings one tone at a time. When your melody goes on, each goes over to the next tone with a recording of himself singing just that step.", "" },
     { 'H', "One hand is enough", "" },
-    { 'P', "Play a melody. A few men hum it. Go on, and more of them come in, the deep ones below, the women above, the mouths open, and the sun breaks through behind them. Stop, and it starts from the beginning.", "" },
+    { 'P', "Play a melody. A few people sing it softly. Go on, and more of them come in, they sing stronger, the mouths open, and the sun breaks through behind them. Stop, and it starts from the beginning.", "" },
     { 'R', "RISE", "The window in the middle. BY HAND it stays where you turn it. AS I PLAY it rises by itself, and you set how far." },
     { 'R', "Mod wheel", "lifts the rise by hand, in both modes" },
     { 'H', "FOLLOW", "" },
@@ -28,7 +28,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "CC 11, CC 2", "the conductor's hand: draw a curve and the whole choir follows" },
     { 'R', "Sustain pedal", "holds the keys" },
     { 'H', "The singers", "" },
-    { 'P', "VocalSet: A Singing Voice Dataset, by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo (zenodo.org/records/1442513), licence CC BY 4.0. The recordings were cut, levelled in pitch and split into voice and mouth.", "" },
+    { 'P', "VocalSet: A Singing Voice Dataset, by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo (zenodo.org/records/1442513), licence CC BY 4.0. The recordings were cut and brought to an even loudness, and run a little faster or slower to reach the keys between.", "" },
     { 'H', "Right-click", "" },
     { 'P', "On any knob: MIDI Learn and your DAW's own menu. Double-click a knob: back to its start value.", "" },
 };

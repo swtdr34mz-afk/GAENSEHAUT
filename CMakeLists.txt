@@ -67,7 +67,7 @@ juce_add_plugin(Gaensehaut
     BLUETOOTH_PERMISSION_TEXT "GAENSEHAUT uses Bluetooth to connect Bluetooth MIDI keyboards and controllers.")
 
 file(GLOB GA_DATA CONFIGURE_DEPENDS res/gui/*.jpg res/gui/*.png res/gui/*.ttf)
-file(GLOB GA_VOICES CONFIGURE_DEPENDS res/voices/*.ogg res/voices/*.bin)      # the singers (tools/voices/pack.py)
+file(GLOB GA_VOICES CONFIGURE_DEPENDS res/voices/*.ogg res/voices/*.bin)      # the singers (tools/real/pack2.py)
 list(APPEND GA_DATA ${GA_VOICES})
 juce_add_binary_data(GAData SOURCES ${GA_DATA})
 set(GA_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp)

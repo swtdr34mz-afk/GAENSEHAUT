@@ -1,26 +1,18 @@
 # Changes
 
 ## Unreleased
-- [minor] A choir's own legato: with LEGATO on every singer slips over to the next tone quickly and for himself, some a little sooner than others, while the last tone still fades under it. No common slide any more, and fast melodies stay clear. In the chords of your left hand one tone melts into the next
-- [minor] The melody is a real choir now: up to 16 women and 14 men, everybody with a pitch and a vibrato of his own, the mouths open. Before, they were held in step and sounded like an organ pipe
-- A tone of the melody blooms when it begins and ebbs away when you let go. Short tones no longer leave holes between them
-- Small gaps between two keys stay bound, you no longer have to overlap every key
-- Wide leaps sound natural: with overlapping keys the singers go there quickly and lightly, and if the first key is already up the next tone begins anew, without a slide
-- A new church: the hall is a real room now, up to six seconds long. A held tone stands still in it, before it trembled, the more the higher SIZE was
-- Chords no longer slide from one to the next like a synthesizer, and the pedal holds what you played. With your left hand one chord melts into the next
-- Chords in the right hand are sung by the whole choir, with the same number of people on every key. Before, the first key got seventeen and the third two
-- RISE with AS I PLAY: a tone you hold grows along now. Before it sank a little while RISE went up, and the next key jumped out
-- Every key is about equally loud in the church too, at every NAVE and SIZE. Before, some keys were up to 5 dB louder than their neighbours
-- No more line across the picture at the upper left when the light shines
-- Steadier loudness from tone to tone, also when playing fast
-- [minor] The same mixture on every key: the women sing your melody, the men join an octave below, as many as RISE says. None at 0, half at 50, all at 100. Before, the key decided who sang it, and every tone had another colour
-- Turning RISE under a held tone grows smoothly, without a jump in loudness
-- Nothing pumps any more with RISE open: melody and chord no longer pull against each other, every tone stands from its first moment, and the output is not squeezed when you play hard
-- RISE no longer jumps to 100 % when you switch it to BY HAND: it goes on from where the choir is right now, and each mode remembers its own value. With AS I PLAY the display shows how far it has risen and how far it may go
+- [minor] A new choir. The recordings of the twenty singers sing as they are now, with their own vibrato, breath and unrest. Before, they were taken apart and put together again, and that sounded like a synthesizer
+- [minor] Everybody has one voice. Nobody sings two tones at once any more: when your melody goes on, each singer goes over to the next tone with a recording of himself singing just that step, some a little sooner than others. Fast melodies stay clear
+- No organ under it: the men no longer double your melody an octave below, and the deep pedal tone under the chords is gone. The women sing your melody, all on the key you play, the men the lower voices and everything below G2
+- A new church, worked out for every place on the steps, with a real hall behind it, up to six seconds long
+- RISE brings more people who also sing stronger, without a jump, and nothing pumps against anything. With AS I PLAY a tone you hold grows along
+- Steadier loudness from key to key
+- Chords of the right hand and the pedal no longer slide like a synthesizer. Chords of your left hand melt into each other
+- RISE no longer jumps to 100 % when you switch it to BY HAND: it goes on from where the choir is right now, and each mode remembers its own value
 - A mod wheel or touch strip that stands high no longer holds RISE at the top: what you moved last counts
-- Fixed crackles with fast keys and wide leaps: singers who let go were cut off, or dragged along by the slide of the others
-- The light behind the choir follows RISE alone and no longer flickers with every tone: with the window open it stays bright. It also takes less from your computer
+- The light behind the choir follows RISE alone and no longer flickers, and the line across the picture at the upper left is gone
 - OCTAVE no longer clicks when it is switched under a held tone
+- It needs far less of your computer: about 5 % of one core with everybody singing
 
 ## 1.4
 - The choir locks in: singers of one tone swing together instead of beating against each other, high tones ring clear
