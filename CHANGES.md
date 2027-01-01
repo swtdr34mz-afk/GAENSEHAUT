@@ -1,15 +1,16 @@
 # Changes
 
 ## Unreleased
-- [minor] A choir's own legato: with LEGATO on nobody slides any more. The new tone comes in while the last one still fades under it, some singers a little sooner than others. The same for your melody, for the chords of your left hand and in the canon
-- [minor] The melody is sung by people, not by one voice: everybody keeps a little of his own, and the women open their mouths to a bright Ah. Before, a melody on top sounded like a flute
+- [minor] A choir's own legato: with LEGATO on every singer slips over to the next tone quickly and for himself, some a little sooner than others, while the last tone still fades under it. No common slide any more, and fast melodies stay clear. In the chords of your left hand one tone melts into the next
+- [minor] The melody is a real choir now: up to 16 women and 14 men, everybody with a pitch and a vibrato of his own, the mouths open. Before, they were held in step and sounded like an organ pipe
+- A tone of the melody blooms when it begins and ebbs away when you let go. Short tones no longer leave holes between them
 - Small gaps between two keys stay bound, you no longer have to overlap every key
 - Wide leaps sound natural: with overlapping keys the singers go there quickly and lightly, and if the first key is already up the next tone begins anew, without a slide
 - A new church: the hall is a real room now, up to six seconds long. A held tone stands still in it, before it trembled, the more the higher SIZE was
 - Chords no longer slide from one to the next like a synthesizer, and the pedal holds what you played. With your left hand one chord melts into the next
 - Chords in the right hand are sung by the whole choir, with the same number of people on every key. Before, the first key got seventeen and the third two
 - RISE with AS I PLAY: a tone you hold grows along now. Before it sank a little while RISE went up, and the next key jumped out
-- Every key is about equally loud in the church too, at every NAVE and SIZE. Before, some keys were up to 4 dB louder than their neighbours
+- Every key is about equally loud in the church too, at every NAVE and SIZE. Before, some keys were up to 5 dB louder than their neighbours
 - No more line across the picture at the upper left when the light shines
 - Steadier loudness from tone to tone, also when playing fast
 - [minor] The same mixture on every key: the women sing your melody, the men join an octave below, as many as RISE says. None at 0, half at 50, all at 100. Before, the key decided who sang it, and every tone had another colour

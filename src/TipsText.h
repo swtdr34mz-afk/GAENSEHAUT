@@ -20,7 +20,7 @@ static const swtd::TipText kTips[] = {
     { "LEVEL", u8"How loud the choir under your melody is." },
     { "OCTAVE", u8"The melody you play sounds one octave lower, also while you hold it. The chords of your left hand stay where they are." },
     { "TONES", u8"LONG: as long as you hold them. SHORT: struck, sung from real short tones." },
-    { "LEGATO", u8"On: a new key while you hold the old one, and the same people go there, one a little sooner, the next a little later, as singers do. A wide leap with the first key already up begins anew. Chords of the right hand and the pedal: every tone begins anew. Off: every key brings its own people." },
+    { "LEGATO", u8"On: a new key while you hold the old one, and the same people slip over to it, one a little sooner, the next a little later, as singers do. A wide leap with the first key already up begins anew. Chords of the right hand and the pedal: every tone begins anew. Off: every key brings its own people." },
     { "MPE", u8"Pressure and bend for every finger on its own (bend range 48). Off: channel pressure and a bend of 2." },
     { "CHORDS FROM", u8"Who gives the chords for FOLLOW: your left hand, or the choir itself while you play the melody." },
     { "SOUND", u8"CLEAR: open and bright. DARK: soft highs, so that the choir stands behind an organ like HEILANDZACK." },
