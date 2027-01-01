@@ -91,7 +91,7 @@ public:
     float sun = 0, time = 3;
 private:
     void run() override; void show();
-    Panel &panel; juce::CriticalSection lock; light::Layers layers; double have = 0; std::atomic<double> want { 0 }; std::vector<uint32_t> buffer; int bw = 0, bh = 0; std::atomic<bool> ready { false }, asked { false }; std::atomic<float> wantSun { 0 }, wantTime { 0 }; juce::Image canvas; float lastSun = -1; int beatSeen = -1; float quiet = 0, since = 0;
+    Panel &panel; juce::CriticalSection lock; light::Layers layers; double have = 0; std::atomic<double> want { 0 }; std::vector<uint32_t> buffer; int bw = 0, bh = 0; std::atomic<bool> ready { false }, asked { false }; std::atomic<float> wantSun { 0 }, wantTime { 0 }; juce::Image canvas; float lastSun = -1; int beatSeen = -1; float quiet = 0, since = 0, flow = 0;
 };
 class Help : public swtd::HelpButton { public: using swtd::HelpButton::HelpButton; void paint(juce::Graphics &) override; };
 class Cup : public swtd::KofiButton { public: void paint(juce::Graphics &) override; };
@@ -103,7 +103,7 @@ public:
     void paint(juce::Graphics &) override; void paintOverChildren(juce::Graphics &) override; void mouseDown(const juce::MouseEvent &) override;
     void step(int dir); void askName(); juce::String at(juce::Point<int>) const; juce::String soundName() const { const auto u = proc.userName(); return u.isNotEmpty() ? u : proc.getProgramName(proc.program); }
     void fit(double scale); static std::vector<szoom::Section> sections();
-    void show(int p); void say(const juce::String &t, double ms = 1300); int shownNow() const { return shown; } void choose(int param, int v); void chooseScale(int v); void tick(float dt);
+    int risenSeen = -1; void show(int p); void say(const juce::String &t, double ms = 1300); int shownNow() const { return shown; } void choose(int param, int v); void chooseScale(int v); void tick(float dt);
     juce::Font font(float h, float kern = 0) const { return juce::Font(juce::FontOptions(face)).withPointHeight(h).withExtraKerningFactor(kern); }
     void hotText(juce::Graphics &, const juce::String &, juce::Point<float> middle, float height, float kern, float level, float most = 1e6f) const;      /* writing that glows */
     void write(juce::Graphics &, const juce::String &, juce::Point<float> middle, float height, float kern, float most = 1e6f) const;      /* centred on its capitals */

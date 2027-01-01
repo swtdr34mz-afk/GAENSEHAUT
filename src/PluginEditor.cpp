@@ -119,7 +119,7 @@ void Rose::make(float v)
 }
 void Rose::step(float dt)
 {
-    auto &p = panel.proc; const bool hand = p.whole(HOW) == 0 || open || juce::Time::getMillisecondCounterHiRes() - touched < 1400; const bool held = open || juce::Time::getMillisecondCounterHiRes() - touched < 1400; const float to = !hand ? p.risen() : p.whole(HOW) == 0 && !held ? juce::jmax(p.value(RISE), p.wheelShown.load()) : p.value(RISE); now += (to - now) * juce::jmin(1.f, dt * (hand ? 22.f : 7.f)); if (std::abs(to - now) < .0015f) now = to;
+    auto &p = panel.proc; const bool held = juce::Time::getMillisecondCounterHiRes() - touched < 1400, hand = p.whole(HOW) == 0 || held;      /* (a mere click does not show the top) */ const float to = !hand ? p.risen() : p.whole(HOW) == 0 && !held ? juce::jmax(p.value(RISE), p.wheelShown.load()) : p.value(RISE); now += (to - now) * juce::jmin(1.f, dt * (hand ? 22.f : 7.f)); if (std::abs(to - now) < .0015f) now = to;
     const bool l = p.midiLearn.isLearning(p.param(RISE)->getParameterIndex()); if (std::abs(now - shown) > .003f || (now == to && shown != to)) { make(now); repaint(); } else if (l != learning) repaint(); learning = l;
 }
 void Rose::paint(juce::Graphics &g)
@@ -196,8 +196,10 @@ void Scene::now(float s, float t) { sun = lastSun = s; time = t; wantSun = s; wa
 void Scene::step(float dt)
 {
     if (const int n = panel.proc.beat(); n != beatSeen) { beatSeen = n; quiet = 0; } else quiet += dt;      /* the host stopped asking for sound: the light goes down by itself */
-    if (quiet < .5f) sun = panel.proc.light(); else sun = juce::jmax(0.f, sun - dt * .5f); if (ready) show(); since += dt; if (sun > .002f) time += dt;
-    if (since > .030f && (sun > .002f || lastSun > .002f || lastSun < 0)) { since = 0; lastSun = sun; wantSun = sun; wantTime = time; asked = true; notify(); }      /* thirty pictures a second while the sun shines, none in the dark */
+    if (quiet < .5f) sun = panel.proc.light(); else if (panel.proc.whole(HOW) == 1) sun = juce::jmax(0.f, sun - dt * .5f); if (ready) show(); since += dt;
+    /* the rays move while somebody sings. In silence the light stays (RISE by hand), but it comes to rest and costs nothing */
+    const bool sings = quiet < .5f && panel.proc.singers() > 0; flow = juce::jlimit(0.f, 1.f, flow + (sings ? dt * 1.2f : -dt * .4f)); if (sun > .002f) time += dt * flow;
+    if (since > .038f && (std::abs(sun - lastSun) > .0005f || (sun > .002f && flow > 0) || lastSun < 0)) { since = 0; lastSun = sun; wantSun = sun; wantTime = time; asked = true; notify(); }      /* twenty-five pictures a second while the sun shines, none in the dark */
 }
 void Scene::paint(juce::Graphics &g)
 {
@@ -263,7 +265,7 @@ void Panel::paint(juce::Graphics &g)
 void Panel::paintOverChildren(juce::Graphics &g)
 {
     if (!back.isValid() || !g.getClipBounds().intersects(DISPLAY)) return;
-    hotText(g, shown >= 0 ? juce::String(DEF[shown].name) + "   " + shownAs(shown, proc.value(shown)) : note.isNotEmpty() ? note : !proc.loaded() ? juce::String("THE CHOIR COMES IN") : soundName(), NAME.toFloat().getCentre(), 18.5f, 0.13f, entry.isVisible() ? 0.f : 1.f, (float)NAME.getWidth() - 20);
+    hotText(g, shown >= 0 ? shown == RISE && proc.whole(HOW) == 1 ? "RISE   NOW " + shownAs(RISE, proc.risen()) + "   UP TO " + shownAs(RISE, proc.value(RISE)) : shown == RISE && proc.wheelShown > proc.value(RISE) ? "RISE   MOD WHEEL   " + shownAs(RISE, proc.wheelShown) : juce::String(DEF[shown].name) + "   " + shownAs(shown, proc.value(shown)) : note.isNotEmpty() ? note : !proc.loaded() ? juce::String("THE CHOIR COMES IN") : soundName(), NAME.toFloat().getCentre(), 18.5f, 0.13f, entry.isVisible() ? 0.f : 1.f, (float)NAME.getWidth() - 20);
     auto arrow = [&](juce::Rectangle<int> b, float d) { const auto c = b.getCentre().toFloat(); juce::Path p; p.addTriangle(c.x - d * 5, c.y - 7, c.x - d * 5, c.y + 7, c.x + d * 6, c.y); g.setColour(AMBER.withAlpha(.034f)); for (float w = 1.5f; w < 12; w += 1.5f) g.strokePath(p, juce::PathStrokeType(w, juce::PathStrokeType::curved)); g.setColour(HOT); g.fillPath(p); };
     arrow(PREV, -1); arrow(NEXT, 1); const auto b = SAVE.toFloat().withSizeKeepingCentre(54, 20); g.setColour(HOT.withAlpha(.72f)); g.drawRoundedRectangle(b, 4, 1.1f); hotText(g, entry.isVisible() ? "OK" : "SAVE", b.getCentre(), 12.5f, 0.02f, .92f);
 }
@@ -271,8 +273,10 @@ void Panel::show(int p) { shown = p; repaint(DISPLAY.expanded(2)); }
 void Panel::say(const juce::String &t, double ms) { note = t; noteEnd = juce::Time::getMillisecondCounterHiRes() + ms; repaint(DISPLAY.expanded(2)); }
 void Panel::choose(int pr, int v)
 {
+    const bool hands = pr == HOW && v != proc.whole(HOW); const float rise = hands ? proc.riseFor(v) : 0;
     auto *p = proc.param(pr); const float to = p->convertTo0to1((float)v); if (std::abs(to - p->getValue()) > 1e-6f) { swtd::gestureTouch(this, p); p->setValueNotifyingHost(to); }
-    say(juce::String(DEF[pr].name) + "   " + shownAs(pr, (float)v));
+    if (hands) { auto *r = proc.param(RISE); if (std::abs(rise - r->getValue()) > 1e-6f) { swtd::gestureTouch(this, r); r->setValueNotifyingHost(rise); } }
+    say(pr == HOW ? "RISE   " + shownAs(HOW, (float)v) + (v == 1 ? "   UP TO " : "   ") + shownAs(RISE, proc.value(RISE)) : juce::String(DEF[pr].name) + "   " + shownAs(pr, (float)v), pr == HOW ? 2200 : 1300);
 }
 /* a scale needs a key: without one it takes the tone the left hand has heard, else the simplest */
 void Panel::chooseScale(int v) { if (proc.whole(KEY) == 0) choose(KEY, 1 + (proc.heardKey() >= 0 ? proc.heardKey() % 12 : v == scales::MAJOR ? 0 : 9)); choose(KIND, v); say(juce::String(toneName(proc.whole(KEY) - 1)) + "   " + shownAs(KIND, (float)v)); }
@@ -339,7 +343,7 @@ void Cup::paint(juce::Graphics &g)
 }
 void Panel::tick(float dt)
 {
-    scene.step(dt); rose.step(dt); key.step(); kind.step(); for (auto *w : words) w->step(dt); for (auto *b : stones) b->step(dt); if (waited && proc.loaded()) { waited = false; repaint(DISPLAY); } if (shown == RISE && rose.open) repaint(DISPLAY);
+    scene.step(dt); rose.step(dt); key.step(); kind.step(); for (auto *w : words) w->step(dt); for (auto *b : stones) b->step(dt); if (waited && proc.loaded()) { waited = false; repaint(DISPLAY); } if (shown == RISE) { const int r = juce::roundToInt(100 * proc.risen()); if (rose.open || r != risenSeen) { risenSeen = r; repaint(DISPLAY); } }
     for (auto *c : controls) { auto *p = proc.param(c->param); if (std::abs(p->getValue() - c->drawn) > 1e-5f) { c->repaint(); if (c->param == shown) repaint(DISPLAY); } else if (proc.midiLearn.isLearning(p->getParameterIndex())) c->repaint(); }
     if (note.isNotEmpty() && juce::Time::getMillisecondCounterHiRes() > noteEnd) { note = {}; repaint(DISPLAY); }
     if (seen != soundName()) { seen = soundName(); repaint(DISPLAY); }

@@ -38,12 +38,13 @@ void ChoirProcessor::prepareToPlay(double sr, int)
     made = false; choir = std::make_unique<gh::Choir>(); choir->p.reserve(gh::Choir::MAXP); choir->gallery.prepare(); choir->nave.prepare(3.8f); same = std::abs(sr - 48000.0) < .5; stepBy = 48000.0 / sr; for (auto &r : ring) r.assign(RING, 0.f); wrote = 0; readAt = 0; if (voices->there()) { controls(); choir->prepare(&voices->tank); made = true; }
     const double cut = juce::jmin(1.0, sr / 48000.0) * .94; sincs.assign((PHASE + 1) * TAP, 0.f);
     for (int p = 0; p <= PHASE; p++) { double sum = 0; for (int t = 0; t < TAP; t++) { const double x = t - (TAP / 2 - 1) - (double)p / PHASE, y = juce::MathConstants<double>::pi * x * cut, w = .5 + .5 * std::cos(juce::MathConstants<double>::pi * juce::jlimit(-1.0, 1.0, x / (TAP / 2))); const double v = (std::abs(y) < 1e-9 ? 1.0 : std::sin(y) / y) * w; sincs[(size_t)(p * TAP + t)] = (float)v; sum += v; } for (int t = 0; t < TAP; t++) sincs[(size_t)(p * TAP + t)] /= (float)sum; }
-    for (auto &h : held) h = {}; pedal = false; cc2 = cc11 = 1; guard.prepare((float)sr, .74f); vol = juce::Decibels::decibelsToGain(value(VOL), -30.0f); asleep = 1 << 20; lightNow = 0; songPpq = 0;
+    for (auto &h : held) h = {}; pedal = false; cc2 = cc11 = 1; guard.prepare((float)sr, .89f); vol = juce::Decibels::decibelsToGain(value(VOL), -30.0f); asleep = 1 << 20; lightNow = 0; songPpq = 0;
     setLatencySamples((int)(sr * .002) + (same ? 0 : (int)(TAP / 2 / stepBy)));
 }
 void ChoirProcessor::controls()
 {
-    auto &c = *choir; auto &s = c.s; s.men = value(MEN); s.women = value(WOMEN); s.crowd = value(CROWD); s.mouth = value(MOUTH); s.press = value(PRESS); s.swell = value(SWELL); s.life = value(LIFE); s.nave = value(NAVE); s.size = value(SIZE); s.rise = value(RISE); s.asIPlay = whole(HOW) == 1; s.follow = whole(FOLLOW); s.hand = whole(AUTO) == 0; s.octave = whole(OCT); s.dark = whole(COLOUR) == 1; s.brief = whole(TONES) == 1; s.legato = value(LEGATO) > .5f; s.song = whole(SONG); s.level = whole(LEVEL); s.fixed = whole(KEY); s.scale = whole(KIND);
+    auto &c = *choir; auto &s = c.s; s.men = value(MEN); s.women = value(WOMEN); s.crowd = value(CROWD); s.mouth = value(MOUTH); s.press = value(PRESS); s.swell = value(SWELL); s.life = value(LIFE); s.nave = value(NAVE); s.size = value(SIZE); { const float r = value(RISE); const int h = whole(HOW); if ((r != lastRise || h != lastHow) && lastHow >= 0) { c.wheel = 0; wheelShown = 0; } lastRise = r; lastHow = h; }      /* what was moved last counts: a wheel or strip that stands high must not hold the window up */
+    s.rise = value(RISE); s.asIPlay = whole(HOW) == 1; s.follow = whole(FOLLOW); s.hand = whole(AUTO) == 0; s.hold = pedal; s.octave = whole(OCT); s.dark = whole(COLOUR) == 1; s.brief = whole(TONES) == 1; s.legato = value(LEGATO) > .5f; s.song = whole(SONG); s.level = whole(LEVEL); s.fixed = whole(KEY); s.scale = whole(KIND);
     s.expr += (juce::jlimit(0.f, 1.f, cc2 * cc11) - s.expr) * .10f; for (int k = 0; k < 128; k++) c.tuned[k] = tuning.connected() ? tuning.semis[k] : 0.f;
 }
 /* 128 more samples of the choir */
@@ -54,7 +55,8 @@ void ChoirProcessor::more()
     else { controls(); choir->render(L, R); }
     bool bad = false; for (int i = 0; i < gh::Choir::B; i++) { const auto k = (size_t)((wrote + i) & (RING - 1)); if (!std::isfinite(L[i]) || !std::isfinite(R[i])) { bad = true; L[i] = R[i] = 0; } ring[0][k] = L[i]; ring[1][k] = R[i]; } wrote += gh::Choir::B; if (bad) silence();
     /* the light behind them: a part of the choir 0, women and men 1, all together 2 */
-    if (made) { const auto &c = *choir; const float m = c.menNow, w = c.womenNow, both = m + w < .02f ? 0.f : gh::smo(.05f, .30f, juce::jmin(w / (m + 1e-3f), m / (w + 1e-3f) * .6f)), crowd = gh::smo(.60f, .88f, c.share); const float to = both * (1 + crowd * gh::smo(.55f, .90f, c.rise)); lightNow += (to - lightNow) * (1 - std::exp(-gh::DT / (to > lightNow ? 1.1f : 1.5f))); lightShown = lightNow; riseShown = c.rise; singersShown = c.singers(); keyShown = c.follow.key; chordShown = c.follow.now.root; }
+    if (made) { const auto &c = *choir; /* it follows RISE and who is let in (MEN, WOMEN, CROWD), not how loud somebody happens to sing at this moment: that flickered with every tone */
+        const float both = gh::smo(.04f, .25f, juce::jmin(c.s.men, c.s.women)), crowd = gh::smo(.30f, .60f, c.s.crowd); const float to = both * (gh::smo(.22f, .55f, c.rise) + crowd * gh::smo(.55f, .92f, c.rise)); lightNow += (to - lightNow) * (1 - std::exp(-gh::DT / (to > lightNow ? 1.1f : 1.5f))); lightShown = lightNow; riseShown = c.rise; singersShown = asleep > 0 ? 0 : c.singers(); keyShown = c.follow.key; chordShown = c.follow.now.root; }
 }
 void ChoirProcessor::silence() { if (made) choir->silence(); for (auto &h : held) h = {}; }
 void ChoirProcessor::press(int n, float vel, int ch)
@@ -97,7 +99,7 @@ void ChoirProcessor::processBlock(juce::AudioBuffer<float> &buf, juce::MidiBuffe
     int pos = 0; for (const auto meta : midi) { const int at = juce::jlimit(0, n, meta.samplePosition); if (at > pos) { out(pos, at); pos = at; } if (meta.numBytes > 3) continue; const auto m = meta.getMessage(); if (!midiLearn.handle(m, *this, value(MPE) > .5f && m.getChannel() > 1)) handle(m); }
     if (pos < n) out(pos, n); for (int ch = 2; ch < buf.getNumChannels(); ch++) buf.clear(ch, 0, n); loudShown = juce::jlimit(0.f, 1.f, std::pow(most / juce::jmax(.05f, vol) * 2.4f, .6f));
 }
-void ChoirProcessor::sound(const float *v) { for (int p = 0; p < NPARAM; p++) if (ofTheSound(p)) params[p]->setValueNotifyingHost(params[p]->convertTo0to1(v[p])); }
+void ChoirProcessor::sound(const float *v) { otherRise[0] = .40f; otherRise[1] = 1; for (int p = 0; p < NPARAM; p++) if (ofTheSound(p)) params[p]->setValueNotifyingHost(params[p]->convertTo0to1(v[p])); }
 void ChoirProcessor::setCurrentProgram(int i)
 {
     if (i < 0 || i >= getNumPrograms()) return;
@@ -106,12 +108,12 @@ void ChoirProcessor::setCurrentProgram(int i)
 }
 void ChoirProcessor::getStateInformation(juce::MemoryBlock &dest)
 {
-    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); midiLearn.save(st, *this);
+    auto st = apvts.copyState(); st.setProperty("uiScale", uiScale, nullptr); st.setProperty("riseHand", otherRise[0], nullptr); st.setProperty("riseTop", otherRise[1], nullptr); st.setProperty("program", program.load(), nullptr); st.setProperty("user", userName(), nullptr); midiLearn.save(st, *this);
     if (auto x = st.createXml()) copyXmlToBinary(*x, dest);
 }
 void ChoirProcessor::setStateInformation(const void *data, int size)
 {
-    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); midiLearn.load(t, *this);
+    if (auto x = getXmlFromBinary(data, size)) if (x->hasTagName(apvts.state.getType())) { auto t = juce::ValueTree::fromXml(*x); uiScale = (double)t.getProperty("uiScale", 0.0); otherRise[0] = (float)(double)t.getProperty("riseHand", .40); otherRise[1] = (float)(double)t.getProperty("riseTop", 1.0); program = juce::jlimit(0, getNumPrograms() - 1, (int)t.getProperty("program", 0)); setUserName(t.getProperty("user", "").toString()); midiLearn.load(t, *this);
         if (t.getChildWithProperty("id", DEF[FOLLOW].id).isValid() && !t.getChildWithProperty("id", DEF[AUTO].id).isValid()) { juce::ValueTree a("PARAM"); a.setProperty("id", DEF[AUTO].id, nullptr); a.setProperty("value", 1.0, nullptr); t.appendChild(a, nullptr); }      /* a project from 1.0 or 1.1 goes on as it was made: the choir finds the chords itself */
         apvts.replaceState(t); }
 }
