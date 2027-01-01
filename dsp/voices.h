@@ -29,9 +29,9 @@ enum Desk { MEL, ROOT, SUB, L2, L3, L4, L5, W0, W1, W2, DESKS };
 struct DeskDef { int n; const char *who; float size, width, away, gain; int lo, hi; const char *from; };      /* from: at which bar of the rise each one comes in */
 /* who: men by one letter (1..9, a 10, b 11), women 1..9 */
 static const DeskDef DESK[DESKS] = {
-    {10, "165ab27341", -.02f, .42f, .12f, 1.12f, 36, 66, "0000122344"}, {10, "84a15684a8", -.06f, .32f, .30f, 1.45f, 33, 51, "0000112244"}, {3, "888", -.09f, .18f, .35f, 1.70f, 30, 42, "444"},
+    {14, "165ab27341b672", -.02f, .62f, .12f, 1.12f, 36, 66, "00001111222344"}, {10, "84a15684a8", -.06f, .32f, .30f, 1.45f, 33, 51, "0000112244"}, {3, "888", -.09f, .18f, .35f, 1.70f, 30, 42, "444"},
     {7, "84a1565", -.04f, .60f, .45f, .70f, 39, 54, "0011234"}, {7, "165b237", -.02f, .72f, .50f, .66f, 45, 57, "0112234"}, {7, "b273613", -.01f, .85f, .50f, .62f, 48, 63, "1223344"}, {6, "b27361", 0.f, .90f, .55f, .50f, 54, 66, "444444"},
-    {9, "123456789", -.03f, .70f, .62f, .40f, 53, 84, "444455566"}, {7, "9876543", -.04f, .95f, .68f, .36f, 57, 78, "4444444"}, {7, "3456789", -.04f, .95f, .70f, .34f, 57, 78, "4444444"}};
+    {16, "1234567895271643", -.03f, .90f, .62f, .40f, 53, 84, "4444444444555566"}, {7, "9876543", -.04f, .95f, .68f, .36f, 57, 78, "4444444"}, {7, "3456789", -.04f, .95f, .70f, .34f, 57, 78, "4444444"}};
 constexpr float MORE = 1.4f;      /* CROWD all the way up: so many times the people of the accepted example */
 inline int seatsOf(int d) { return (int)std::lround(DESK[d].n * MORE); }
 inline bool ofWomen(int d) { return d >= W0; }
