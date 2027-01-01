@@ -1,7 +1,7 @@
 # HANDOFF - GÄNSEHAUT (epic choir, real singers)
 
-**State 1.1.2027:** 1.4 is released. Everything after it is PR #6 (branch `bound`, next 1.5, labels `test` + `hold`): a NEW ENGINE. The old one (recordings taken apart into voice and mouth, tuned for days) was judged "a kindergarten plugin, as if an organ played along", otherwise the plugin would be deleted. The prototype of the new one (`tools/real/demo3.py`, the untouched recordings) he liked. **Open:** his answer to the Windows test version; whether a Gregorian sound belongs into 1.5 (idea from a comment). Nobody here can listen: he decides by ear. Not tried: a real DAW by us, Mac by ear.
-**At his OK:** remove `test`, add `mac`, mark ready, remove `hold`, push once more; then card, manual (`tools/manuals/content.py` on the homepage) and the post.
+**State 1.1.2027:** 1.5 is the NEW ENGINE: the untouched recordings sing, everybody with one voice. The owner heard the Windows test version and released it. The engine before it (recordings taken apart into voice and mouth) was judged "a kindergarten plugin, as if an organ played along". **Open:** whether a Gregorian sound shall come (idea from a comment). Nobody here can listen: he decides by ear. Not tried: a real DAW by us, Mac by ear.
+**Next time:** sound changes first as a Windows test version (labels `test` + `hold`), released only at his word.
 
 **His rules (each one cost a version)**
 - A person sings ONE tone. Nothing may overlap in one throat; "like a polysynth" is the worst thing to hear.
