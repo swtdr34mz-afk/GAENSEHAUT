@@ -3,6 +3,7 @@
 /* The choir in the light of the cathedral, before it its book: leather, gold, knobs with amber stones, and in the middle the rose window, the one big control. Its panes light up as far as the choir has
  * risen, and when all of them sing together the sun breaks through behind them. Everything is rendered (tools/design). */
 #pragma once
+#include "../common/SwtdPicture.h"
 #include "PluginProcessor.h"
 #include "Pictures.h"
 #include "Places.h"
@@ -128,5 +129,6 @@ public:
 private:
     void timerCallback() override; double wanted() const;
     std::unique_ptr<swtd::Tips> tips; std::unique_ptr<swtd::ValueEntry> values; std::unique_ptr<welcome::Card> card; double nearBefore = 0; ChoirProcessor &proc; bool ready = false;
+    swtd::SoftWindow softWindow { *this };      /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ChoirEditor)
 };

@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Windows: the open window needs less of your processor, most of all without a fast graphics card <!-- no-announce -->
 
 ## 1.6
 - Fixed: opening the manual behind the ? could take the DAW down <!-- no-announce -->

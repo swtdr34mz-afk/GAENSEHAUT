@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * Copyright (C) 2026 swtdr34mz (GAENSEHAUT) */
+#include "../common/SwtdPicture.h"
 #include "PluginEditor.h"
 #include "SwtdGesture.h"
 #include "WindowSize.h"
@@ -189,7 +190,7 @@ void Scene::run()
 }
 void Scene::show()
 {
-    const juce::ScopedLock l(lock); if (canvas.getWidth() != bw || canvas.getHeight() != bh) canvas = juce::Image(juce::Image::RGB, bw, bh, false);
+    const juce::ScopedLock l(lock); if (canvas.getWidth() != bw || canvas.getHeight() != bh) canvas = swtd::picture(juce::Image::RGB, bw, bh, false);
     { juce::Image::BitmapData b(canvas, juce::Image::BitmapData::writeOnly); for (int y = 0; y < bh; y++) { const uint32_t *s = &buffer[(size_t)(y * bw)]; if (b.pixelStride == 4) std::memcpy(b.getLinePointer(y), s, (size_t)bw * 4); else for (int x = 0; x < bw; x++) ((juce::PixelRGB *)b.getPixelPointer(x, y))->setARGB(255, (uint8_t)(s[x] >> 16), (uint8_t)(s[x] >> 8), (uint8_t)s[x]); } } ready = false; notify(); repaint();
 }
 void Scene::now(float s, float t) { sun = lastSun = s; time = t; wantSun = s; wantTime = t; for (int k = 0; k < 2; k++) { asked = true; notify(); for (int i = 0; i < 4000 && !ready; i++) juce::Thread::sleep(2); if (ready) show(); } }
