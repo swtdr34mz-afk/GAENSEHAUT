@@ -31,4 +31,5 @@ static const swtd::ManLine kManual[] = {
     { 'P', "VocalSet: A Singing Voice Dataset, by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo (zenodo.org/records/1442513), licence CC BY 4.0. The recordings were cut and brought to an even loudness, and run a little faster or slower to reach the keys between.", "" },
     { 'H', "Right-click", "" },
     { 'P', "On any knob: MIDI Learn and your DAW's own menu. Double-click a knob: back to its start value.", "" },
+    { 0, nullptr, nullptr },   /* the end: without it the manual reads on behind the list */
 };

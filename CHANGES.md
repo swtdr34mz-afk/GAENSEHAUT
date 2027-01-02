@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fixed: opening the manual behind the ? could take the DAW down <!-- no-announce -->
 
 ## 1.5
 - A new choir. The recordings of the twenty singers sing as they are now, with their own vibrato, breath and unrest. Before, they were taken apart and put together again, and that sounded like a synthesizer
